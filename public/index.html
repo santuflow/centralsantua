@@ -49,27 +49,57 @@
     </section>
         
 <!-- ESPACIO PUBLICITARIO PROFESIONAL -->
-<section aria-label="Espacio publicitario" style="
+<style>
+@keyframes pulsoBrilloNeon {
+    0% {
+        border-color: rgba(79, 172, 254, 0.45);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 10px rgba(79, 172, 254, 0.2);
+    }
+    50% {
+        border-color: rgba(0, 242, 254, 0.95);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 25px rgba(0, 242, 254, 0.5);
+    }
+    100% {
+        border-color: rgba(79, 172, 254, 0.45);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 10px rgba(79, 172, 254, 0.2);
+    }
+}
+
+.banner-publicitario-pro {
+    animation: pulsoBrilloNeon 3.5s infinite ease-in-out;
+}
+</style>
+
+<section aria-label="Espacio publicitario" class="banner-publicitario-pro" style="
     width: 100%;
     max-width: 440px;
     box-sizing: border-box;
     padding: 0;
-    border: 1px solid rgba(79, 172, 254, 0.45);
+    border: 2px solid rgba(79, 172, 254, 0.45);
     border-radius: 16px;
     background: linear-gradient(145deg, #101722 0%, #06090f 100%);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 15px rgba(79, 172, 254, 0.15);
     text-align: center;
     transition: opacity 0.4s ease-in-out;
     overflow: hidden;
 ">
-    <!-- Imagen Principal Ocupando Todo el Ancho del Bloque -->
-    <div id="pub-img-container" style="display: none; width: 100%; background: #000;">
+    <!-- Contenedor de Imagen: Ajustada al rectángulo sin recortes y en máxima calidad -->
+    <div id="pub-img-container" style="
+        display: none; 
+        width: 100%; 
+        height: 160px; 
+        background: #020408; 
+        align-items: center; 
+        justify-content: center; 
+        overflow: hidden; 
+        border-bottom: 1px solid rgba(79, 172, 254, 0.25);
+    ">
         <img id="pub-img" src="" alt="Publicidad" style="
             width: 100%;
-            height: 160px;
-            object-fit: cover;
+            height: 100%;
+            object-fit: contain;
+            object-position: center;
             display: block;
-            border-bottom: 1px solid rgba(79, 172, 254, 0.25);
+            image-rendering: -webkit-optimize-contrast;
         ">
     </div>
 
@@ -183,7 +213,7 @@
 
                 if (ad.imagen && ad.imagen.trim() !== "") {
                     imgEl.src = ad.imagen;
-                    imgContainer.style.display = "block";
+                    imgContainer.style.display = "flex";
                 } else {
                     imgContainer.style.display = "none";
                     imgEl.src = "";
