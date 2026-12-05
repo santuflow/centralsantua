@@ -1636,6 +1636,53 @@ app.post('/api/admin/configurar-premio', async (req, res) => {
     }
 });
 
+
+// Memoria simple para tracking de usuarios online reales conectados
+let sesionesOnline = new Set();
+app.use((req, res, next) => {
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    sesionesOnline.add(ip);
+    setTimeout(() => sesionesOnline.delete(ip), 30000); // Expira tras 30s sin actividad
+    next();
+});
+
+// Actualizar conteo en /api/juego/datos
+// (Dentro de tu ruta app.get('/api/juego/datos', ...)):
+// onlineCount: sesionesOnline.size
+
+// Molde de Chat Global
+const chatSchema = new mongoose.Schema({
+    username: String,
+    texto: String,
+    fecha: { type: Date, default: Date.now }
+});
+const ChatMsg = mongoose.models.ChatMsg || mongoose.model('ChatMsg', chatSchema);
+
+app.get('/api/chat/mensajes', async (req, res) => {
+    try {
+        const mensajes = await ChatMsg.find({}).sort({ fecha: -1 }).limit(30);
+        res.json({ success: true, mensajes: mensajes.reverse() });
+    } catch(e) { res.json({ success: false, mensajes: [] }); }
+});
+
+app.post('/api/chat/enviar', async (req, res) => {
+    try {
+        if (!req.isAuthenticated() && (!req.session || !req.session.user)) {
+            return res.status(401).json({ success: false, message: "Inicia sesión para chatear." });
+        }
+        const email = req.user ? req.user.email : req.session.user.email;
+        const ClickUser = mongoose.model('ClickUser');
+        const userDoc = await ClickUser.findOne({ email });
+        const username = userDoc ? userDoc.username : email.split('@')[0];
+
+        const { texto } = req.body;
+        if(!texto || texto.trim() === "") return res.json({ success: false });
+
+        await ChatMsg.create({ username, texto: texto.substring(0, 200) });
+        res.json({ success: true });
+    } catch(e) { res.status(500).json({ success: false }); }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 SERVIDOR CENTRAL SANTUA ACTIVO EN PUERTO ${PORT}`);
