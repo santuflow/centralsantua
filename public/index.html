@@ -48,6 +48,60 @@
         <p>La red directa para la recuperación de patentes. Gestión segura, privada y en pocos segundos.</p>
     </section>
         
+<!-- ESPACIO PUBLICITARIO -->
+<section aria-label="Espacio publicitario" style="
+    width: 100%;
+    max-width: 440px;
+    box-sizing: border-box;
+    padding: 16px 18px;
+    border: 1px solid rgba(79,172,254,0.65);
+    border-radius: 14px;
+    background: linear-gradient(135deg, #111923 0%, #080d14 100%);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    text-align: center;
+">
+    <div style="
+        font-size: 0.72rem;
+        letter-spacing: 2px;
+        font-weight: 800;
+        color: #4facfe;
+        margin-bottom: 7px;
+    ">ESPACIO PUBLICITARIO</div>
+
+    <h3 style="margin: 0 0 6px; color: #fff; font-size: 1.12rem; font-weight: 800;">
+        HACÉ CRECER TU NEGOCIO
+    </h3>
+
+    <p style="margin: 0 0 13px; color: #c8d1dc; font-size: 0.88rem; line-height: 1.45;">
+        Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.
+    </p>
+
+    <a
+        href="https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua."
+        target="_blank"
+        rel="noopener noreferrer"
+        style="
+            display: flex;
+            width: 100%;
+            box-sizing: border-box;
+            justify-content: center;
+            align-items: center;
+            padding: 12px 16px;
+            border-radius: 9px;
+            background: #4facfe;
+            color: #06111d;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-decoration: none;
+            letter-spacing: 0.3px;
+        "
+    >
+        ADQUIRÍ TU ESPACIO PUBLICITARIO
+    </a>
+</section>
+<!-- FIN ESPACIO PUBLICITARIO -->
+
+
     <div class="button-group" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0;">
         <button class="btn btn-activar-negro" onclick="verificarAccesoActivacion()" style="width: 100%; max-width: 440px; margin: 0 auto;">
             <span class="icon">✨</span>
@@ -453,5 +507,299 @@ document.addEventListener("DOMContentLoaded", () => {
         </button>
     </div>
 </div>
+
+
+
+<!-- ==========================================
+     AVISO DE ALMACENAMIENTO - CENTRAL SANTUA
+========================================== -->
+
+<style>
+#cs-aviso {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 30px);
+    max-width: 460px;
+    box-sizing: border-box;
+    z-index: 9990;
+    background: linear-gradient(145deg, #151e29, #080d14);
+    border: 1px solid rgba(79,172,254,.55);
+    border-radius: 16px;
+    padding: 19px;
+    color: #fff;
+    box-shadow: 0 12px 40px rgba(0,0,0,.65);
+    font-family: Arial, sans-serif;
+    animation: csEntrada .4s ease;
+}
+
+@keyframes csEntrada {
+    from { opacity: 0; transform: translate(-50%, 20px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+#cs-aviso .cs-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+#cs-aviso .cs-icono {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(79,172,254,.13);
+    border: 1px solid rgba(79,172,254,.35);
+    border-radius: 10px;
+    color: #4facfe;
+    font-size: 21px;
+}
+
+#cs-aviso h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #fff;
+}
+
+#cs-aviso .cs-etiqueta {
+    color: #4facfe;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    margin-top: 4px;
+}
+
+#cs-aviso p {
+    color: #c5ced9;
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 0 0 15px;
+}
+
+.cs-botones {
+    display: flex;
+    gap: 9px;
+}
+
+.cs-botones button {
+    flex: 1;
+    padding: 12px 8px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+}
+
+#cs-como {
+    background: transparent;
+    border: 1px solid #4facfe;
+    color: #4facfe;
+}
+
+#cs-aceptar {
+    background: #4facfe;
+    border: 1px solid #4facfe;
+    color: #07111b;
+}
+
+.cs-botones button:hover {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+}
+
+#cs-detalles {
+    display: none;
+    margin-top: 15px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,.12);
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+#cs-detalles h4 {
+    color: #4facfe;
+    font-size: 13px;
+    margin: 13px 0 5px;
+}
+
+#cs-detalles p {
+    font-size: 12px;
+    margin-bottom: 9px;
+}
+
+#cs-cerrar-detalles {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    background: #202d3c;
+    border: 1px solid #35475a;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+@media(max-width: 480px) {
+    #cs-aviso {
+        bottom: 10px;
+        padding: 16px;
+        width: calc(100% - 20px);
+    }
+}
+</style>
+
+<div id="cs-aviso" style="display:none;">
+
+    <div class="cs-titulo">
+        <div class="cs-icono">⌑</div>
+        <div>
+            <h3>CENTRAL SANTUA</h3>
+            <div class="cs-etiqueta">INFORMACIÓN DE ALMACENAMIENTO</div>
+        </div>
+    </div>
+
+    <p>
+        Esta plataforma utiliza cookies técnicas y almacenamiento
+        local del navegador para permitir el funcionamiento de
+        determinadas funciones, mantener tu sesión y facilitar
+        tu experiencia de navegación.
+    </p>
+
+    <div class="cs-botones">
+        <button id="cs-como" type="button">
+            ¿CÓMO FUNCIONA?
+        </button>
+
+        <button id="cs-aceptar" type="button">
+            ENTENDIDO
+        </button>
+    </div>
+
+    <div id="cs-detalles">
+
+        <h4>1. ¿Qué es el almacenamiento local?</h4>
+        <p>
+            Es una función del navegador que permite guardar
+            pequeños datos en tu dispositivo para recordar
+            determinadas acciones y estados de la plataforma.
+        </p>
+
+        <h4>2. ¿Para qué lo utiliza Central Santua?</h4>
+        <p>
+            Nuestra plataforma utiliza almacenamiento local
+            para recordar el estado de inicio de sesión,
+            conservar temporalmente el identificador de un
+            sticker pendiente de activación y facilitar
+            determinadas funciones de navegación.
+        </p>
+
+        <h4>3. ¿Qué son las cookies?</h4>
+        <p>
+            Son pequeños archivos que algunos sitios web
+            utilizan para mantener sesiones y permitir
+            funciones técnicas. El sistema de inicio de sesión
+            también puede utilizar cookies de sesión.
+        </p>
+
+        <h4>4. ¿Se guardan tus datos de contacto en el navegador?</h4>
+        <p>
+            Este aviso no significa que tus datos de contacto
+            se guarden en el almacenamiento local. La
+            configuración de tus canales de contacto se
+            administra desde tu cuenta en Central Santua.
+        </p>
+
+        <h4>5. ¿Puedo borrar estos datos?</h4>
+        <p>
+            Sí. Podés borrar los datos del sitio desde la
+            configuración de tu navegador. Esto puede cerrar
+            tu sesión o eliminar información local necesaria
+            para algunas funciones.
+        </p>
+
+        <h4>6. ¿Cuándo se utiliza la cámara?</h4>
+        <p>
+            La cámara solamente se solicita cuando utilizás
+            la función de escaneo QR y requiere que otorgues
+            permiso desde tu navegador.
+        </p>
+
+        <h4>7. ¿Dónde puedo consultar más información?</h4>
+        <p>
+            Podés consultar los Términos y Condiciones
+            disponibles en el menú de Central Santua.
+        </p>
+
+        <button id="cs-cerrar-detalles" type="button">
+            VOLVER AL AVISO
+        </button>
+
+    </div>
+</div>
+
+<script>
+(function () {
+
+    const aviso = document.getElementById('cs-aviso');
+    const detalles = document.getElementById('cs-detalles');
+    const botonComo = document.getElementById('cs-como');
+    const botonAceptar = document.getElementById('cs-aceptar');
+    const botonCerrar = document.getElementById('cs-cerrar-detalles');
+
+    if (!aviso) return;
+
+    const clave = 'cs_aviso_almacenamiento_v1';
+
+    // Mostrar solamente si todavía no fue aceptado
+    try {
+        if (localStorage.getItem(clave) !== 'entendido') {
+            aviso.style.display = 'block';
+        }
+    } catch (error) {
+        // Si el navegador bloquea el almacenamiento,
+        // se muestra el aviso igualmente.
+        aviso.style.display = 'block';
+    }
+
+    // Mostrar explicación
+    botonComo.addEventListener('click', function () {
+        const abierto = detalles.style.display === 'block';
+
+        detalles.style.display = abierto ? 'none' : 'block';
+
+        botonComo.textContent = abierto
+            ? '¿CÓMO FUNCIONA?'
+            : 'OCULTAR EXPLICACIÓN';
+    });
+
+    // Volver al aviso
+    botonCerrar.addEventListener('click', function () {
+        detalles.style.display = 'none';
+        botonComo.textContent = '¿CÓMO FUNCIONA?';
+    });
+
+    // Aceptar y recordar en este navegador
+    botonAceptar.addEventListener('click', function () {
+        try {
+            localStorage.setItem(clave, 'entendido');
+        } catch (error) {
+            console.warn('No se pudo guardar la preferencia.');
+        }
+
+        aviso.style.display = 'none';
+    });
+
+})();
+</script>
+
+<!-- FIN AVISO CENTRAL SANTUA -->
+
+
 </body>
 </html>
