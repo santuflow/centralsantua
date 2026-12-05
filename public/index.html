@@ -66,8 +66,20 @@
         letter-spacing: 2px;
         font-weight: 800;
         color: #4facfe;
-        margin-bottom: 7px;
+        margin-bottom: 10px;
     ">ESPACIO PUBLICITARIO</div>
+
+    <!-- Contenedor del Logo de la Marca -->
+    <div id="pub-img-container" style="display: none; justify-content: center; margin-bottom: 10px;">
+        <img id="pub-img" src="" alt="Logo Marca" style="
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid rgba(79,172,254,0.4);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        ">
+    </div>
 
     <!-- Título dinámico -->
     <h3 id="pub-titulo" style="margin: 0 0 6px; color: #fff; font-size: 1.12rem; font-weight: 800;">
@@ -119,20 +131,26 @@
     </div>
 </section>
 
-<!-- Script de Rotación Automática y Enlaces Dinámicos -->
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const defaultAnuncios = [
-            {
-                titulo: "HACÉ CRECER TU NEGOCIO",
-                texto: "Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.",
-                link: "https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua.",
-                textoBoton: "ADQUIRÍ TU ESPACIO PUBLICITARIO"
-            }
-        ];
+    document.addEventListener('DOMContentLoaded', async () => {
+        const anuncioBase = [{
+            titulo: "HACÉ CRECER TU NEGOCIO",
+            texto: "Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.",
+            link: "https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua.",
+            textoBoton: "ADQUIRÍ TU ESPACIO PUBLICITARIO",
+            imagen: ""
+        }];
 
-        let anuncios = JSON.parse(localStorage.getItem('listaAnuncios')) || defaultAnuncios;
-        if (!Array.isArray(anuncios) || anuncios.length === 0) anuncios = defaultAnuncios;
+        let anuncios = anuncioBase;
+        try {
+            const res = await fetch('/api/publicidades');
+            if (res.ok) {
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) anuncios = data;
+            }
+        } catch (e) {
+            console.error("Error cargando anuncios", e);
+        }
 
         let currentIndex = 0;
         const section = document.querySelector('section[aria-label="Espacio publicitario"]');
@@ -140,6 +158,8 @@
         const textoEl = document.getElementById('pub-texto');
         const linkEl = document.getElementById('pub-link');
         const btnTextoEl = document.getElementById('pub-btn-texto');
+        const imgContainer = document.getElementById('pub-img-container');
+        const imgEl = document.getElementById('pub-img');
 
         function mostrarAnuncio(index) {
             const ad = anuncios[index];
@@ -151,6 +171,15 @@
                 textoEl.textContent = ad.texto;
                 linkEl.href = ad.link;
                 btnTextoEl.textContent = ad.textoBoton;
+
+                if (ad.imagen && ad.imagen.trim() !== "") {
+                    imgEl.src = ad.imagen;
+                    imgContainer.style.display = "flex";
+                } else {
+                    imgContainer.style.display = "none";
+                    imgEl.src = "";
+                }
+
                 section.style.opacity = 1;
             }, 300);
         }

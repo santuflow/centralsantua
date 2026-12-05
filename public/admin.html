@@ -398,28 +398,34 @@
 <div id="section-pub" style="display: none; margin-bottom: 25px; background: #0d0d0d; border: 1px solid #222; border-radius: 12px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
     <h3 style="color:var(--primary); margin:0 0 15px 0;"><i class="fas fa-bullhorn"></i> GESTIÓN DE ESPACIOS PUBLICITARIOS</h3>
     
-    <!-- Formulario para agregar nuevo anuncio -->
     <div style="display: flex; flex-direction: column; gap: 15px; max-width: 600px; background: #080808; padding: 20px; border-radius: 8px; border: 1px solid #333; margin-bottom: 25px;">
-        <h4 style="color: var(--success); margin: 0 0 10px 0;">Agregar Nueva Publicidad</h4>
+        <h4 style="color: var(--success); margin: 0 0 5px 0;">Agregar Nueva Publicidad</h4>
         
         <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Logo o Imagen de la Marca (Opcional)</label>
+            <input type="file" id="pub-input-file" accept="image/*" onchange="procesarLogoPublicidad(this)" style="font-size: 0.8rem; color: #aaa;">
+            <input type="hidden" id="pub-input-imagen">
+            <img id="pub-preview-img" src="" style="display: none; width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--primary); margin-top: 5px;">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
             <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Título del Anuncio</label>
-            <input type="text" id="pub-input-titulo" placeholder="Ej: TU MARCA ACÁ" style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
+            <input type="text" id="pub-input-titulo" placeholder="Ej: LUBRICENTRO EL RAYO" style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 6px;">
             <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Texto / Descripción</label>
-            <textarea id="pub-input-texto" rows="3" placeholder="Descripción corta del servicio..." style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px; font-family: inherit;"></textarea>
+            <textarea id="pub-input-texto" rows="3" placeholder="Ej: Cambio de aceite y filtros en el acto. 10% OFF mencionando Central Santua." style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px; font-family: inherit;"></textarea>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Enlace de Destino (WhatsApp, Web o Redes)</label>
-            <input type="text" id="pub-input-link" placeholder="Ej: https://wa.me/549... o https://instagram.com/..." style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
+            <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Enlace de Destino (WhatsApp, Web o Instagram)</label>
+            <input type="text" id="pub-input-link" placeholder="https://wa.me/54911..." style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 6px;">
             <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Texto del Botón</label>
-            <input type="text" id="pub-input-btn" placeholder="Ej: CONTACTAR POR WHATSAPP / VISITAR WEB" style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
+            <input type="text" id="pub-input-btn" placeholder="Ej: PEDIR TURNO POR WHATSAPP" style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
         </div>
 
         <button onclick="agregarPublicidadAdmin()" style="background: var(--success); color: #000; font-weight: 900; height: 48px; border: none; border-radius: 6px; cursor: pointer; text-transform: uppercase; margin-top: 5px;">
@@ -427,7 +433,6 @@
         </button>
     </div>
 
-    <!-- Listado de publicidades activas con opción de eliminar -->
     <h4 style="color: #fff; margin: 0 0 10px 0;">Anuncios en Rotación Actuales</h4>
     <div id="lista-anuncios-admin" style="display: flex; flex-direction: column; gap: 10px;"></div>
 </div>
@@ -1101,22 +1106,54 @@ async function generarYDescargarCodigos() {
     }
 }
 
-// --- FUNCIONES NUEVAS DE PUBLICIDAD ---
-function obtenerAnunciosStorage() {
-    const defaultAnuncios = [
-        {
-            titulo: "HACÉ CRECER TU NEGOCIO",
-            texto: "Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.",
-            link: "https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua.",
-            textoBoton: "ADQUIRÍ TU ESPACIO PUBLICITARIO"
-        }
-    ];
-    return JSON.parse(localStorage.getItem('listaAnuncios')) || defaultAnuncios;
+// Comprime la imagen a 200x200px para que cargue al instante en cualquier celular
+function procesarLogoPublicidad(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const maxSize = 200;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height) {
+                if (width > maxSize) { height *= maxSize / width; width = maxSize; }
+            } else {
+                if (height > maxSize) { width *= maxSize / height; height = maxSize; }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const dataUrl = canvas.toDataURL('image/webp', 0.8);
+            document.getElementById('pub-input-imagen').value = dataUrl;
+            
+            const preview = document.getElementById('pub-preview-img');
+            preview.src = dataUrl;
+            preview.style.display = 'block';
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
 }
 
-function renderAnunciosAdmin() {
+async function obtenerAnunciosStorage() {
+    try {
+        const res = await fetch('/api/publicidades');
+        if (res.ok) return await res.json();
+    } catch(e) {}
+    return [];
+}
+
+async function renderAnunciosAdmin() {
     const listaDiv = document.getElementById('lista-anuncios-admin');
-    const anuncios = obtenerAnunciosStorage();
+    const anuncios = await obtenerAnunciosStorage();
 
     if (anuncios.length === 0) {
         listaDiv.innerHTML = `<p style="color:#666; font-size:0.85rem;">No hay anuncios cargados.</p>`;
@@ -1125,11 +1162,14 @@ function renderAnunciosAdmin() {
 
     listaDiv.innerHTML = anuncios.map((ad, index) => `
         <div style="background: #111; border: 1px solid #333; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 15px;">
-            <div>
-                <span style="font-size: 0.65rem; color: var(--primary); font-weight: bold; display: block; margin-bottom: 3px;">ANUNCIO #${index + 1}</span>
-                <strong style="color: #fff; font-size: 0.95rem;">${ad.titulo}</strong>
-                <p style="color: #aaa; font-size: 0.8rem; margin: 4px 0 0 0;">${ad.texto}</p>
-                <small style="color: var(--success); font-size: 0.7rem; display: block; margin-top: 4px; word-break: break-all;">🔗 ${ad.link}</small>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                ${ad.imagen ? `<img src="${ad.imagen}" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; border: 1px solid #333;">` : ''}
+                <div>
+                    <span style="font-size: 0.65rem; color: var(--primary); font-weight: bold; display: block; margin-bottom: 3px;">ANUNCIO #${index + 1}</span>
+                    <strong style="color: #fff; font-size: 0.95rem;">${ad.titulo}</strong>
+                    <p style="color: #aaa; font-size: 0.8rem; margin: 4px 0 0 0;">${ad.texto}</p>
+                    <small style="color: var(--success); font-size: 0.7rem; display: block; margin-top: 4px; word-break: break-all;">🔗 ${ad.link}</small>
+                </div>
             </div>
             <button onclick="eliminarPublicidadAdmin(${index})" style="background: #221111; color: #ff3333; border: 1px solid #442222; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.75rem; white-space: nowrap;">
                 <i class="fas fa-trash-alt"></i> ELIMINAR
@@ -1138,42 +1178,58 @@ function renderAnunciosAdmin() {
     `).join('');
 }
 
-function agregarPublicidadAdmin() {
+async function agregarPublicidadAdmin() {
     const titulo = document.getElementById('pub-input-titulo').value.trim();
     const texto = document.getElementById('pub-input-texto').value.trim();
     const link = document.getElementById('pub-input-link').value.trim();
     const textoBoton = document.getElementById('pub-input-btn').value.trim();
+    const imagen = document.getElementById('pub-input-imagen').value;
 
     if (!titulo || !texto || !link || !textoBoton) {
-        alert("⚠️ Por favor completa todos los campos del anuncio.");
+        alert("⚠️ Por favor completa los campos de texto y enlace.");
         return;
     }
 
-    const anuncios = obtenerAnunciosStorage();
-    anuncios.push({ titulo, texto, link, textoBoton });
+    let anuncios = await obtenerAnunciosStorage();
+    anuncios.push({ titulo, texto, link, textoBoton, imagen });
 
-    localStorage.setItem('listaAnuncios', JSON.stringify(anuncios));
+    await guardarAnunciosEnNube(anuncios);
 
     document.getElementById('pub-input-titulo').value = '';
     document.getElementById('pub-input-texto').value = '';
     document.getElementById('pub-input-link').value = '';
     document.getElementById('pub-input-btn').value = '';
+    document.getElementById('pub-input-imagen').value = '';
+    document.getElementById('pub-input-file').value = '';
+    document.getElementById('pub-preview-img').style.display = 'none';
 
     renderAnunciosAdmin();
-    alert("✅ ¡Anuncio agregado a la rotación con éxito!");
+    alert("✅ ¡Anuncio con logo guardado en la nube!");
 }
 
-function eliminarPublicidadAdmin(index) {
-    let anuncios = obtenerAnunciosStorage();
+async function eliminarPublicidadAdmin(index) {
+    let anuncios = await obtenerAnunciosStorage();
     if (anuncios.length <= 1) {
         alert("⚠️ Debes tener al menos un anuncio en rotación.");
         return;
     }
 
     anuncios.splice(index, 1);
-    localStorage.setItem('listaAnuncios', JSON.stringify(anuncios));
+    await guardarAnunciosEnNube(anuncios);
     renderAnunciosAdmin();
-    alert("🗑️ Anuncio eliminado de la rotación.");
+    alert("🗑️ Anuncio eliminado de la nube.");
+}
+
+async function guardarAnunciosEnNube(anuncios) {
+    try {
+        await fetch('/api/admin/publicidades/guardar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ anuncios })
+        });
+    } catch(e) {
+        console.error("Error al guardar en la nube", e);
+    }
 }
 
 </script>

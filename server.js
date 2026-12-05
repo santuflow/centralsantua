@@ -1434,6 +1434,51 @@ app.post('/api/activar-con-codigo', async (req, res) => {
     }
 });
 
+
+
+// --- MOLDE Y RUTAS DE PUBLICIDAD (NUBE) ---
+const publicidadSchema = new mongoose.Schema({
+    titulo: String,
+    texto: String,
+    link: String,
+    textoBoton: String
+    imagen: { type: String, default: "" }
+});
+const Publicidad = mongoose.models.Publicidad || mongoose.model('Publicidad', publicidadSchema);
+
+// Obtener anuncios para la web pública
+app.get('/api/publicidades', async (req, res) => {
+    try {
+        let pubs = await Publicidad.find();
+        if (pubs.length === 0) {
+            const def = await Publicidad.create({
+                titulo: "HACÉ CRECER TU NEGOCIO",
+                texto: "Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.",
+                link: "https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua.",
+                textoBoton: "ADQUIRÍ TU ESPACIO PUBLICITARIO"
+            });
+            pubs = [def];
+        }
+        res.json(pubs);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Guardar/Actualizar anuncios desde el Admin
+app.post('/api/admin/publicidades/guardar', async (req, res) => {
+    try {
+        const { anuncios } = req.body;
+        await Publicidad.deleteMany({});
+        if (anuncios && anuncios.length > 0) {
+            await Publicidad.insertMany(anuncios);
+        }
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 SERVIDOR CENTRAL SANTUA ACTIVO EN PUERTO ${PORT}`);
