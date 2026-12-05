@@ -252,6 +252,10 @@
     <i class="fas fa-map-marker-alt"></i> PUNTOS DE VENTA
 </button>
 
+<button class="btn-cmd" id="btn-pub" onclick="setView('pub')" style="border-color:var(--primary)">
+    <i class="fas fa-bullhorn"></i> PUBLICIDAD
+</button>
+
     <div style="flex-grow: 1;"></div>
     
     <button class="btn-cmd" onclick="exportDB()"><i class="fas fa-file-export"></i></button>
@@ -391,6 +395,43 @@
     <div id="map-admin-pdv" style="border-left: 1px solid #222; background: #000; position: relative;"></div>
 </div>
 
+<div id="section-pub" style="display: none; margin-bottom: 25px; background: #0d0d0d; border: 1px solid #222; border-radius: 12px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
+    <h3 style="color:var(--primary); margin:0 0 15px 0;"><i class="fas fa-bullhorn"></i> GESTIÓN DE ESPACIOS PUBLICITARIOS</h3>
+    
+    <!-- Formulario para agregar nuevo anuncio -->
+    <div style="display: flex; flex-direction: column; gap: 15px; max-width: 600px; background: #080808; padding: 20px; border-radius: 8px; border: 1px solid #333; margin-bottom: 25px;">
+        <h4 style="color: var(--success); margin: 0 0 10px 0;">Agregar Nueva Publicidad</h4>
+        
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Título del Anuncio</label>
+            <input type="text" id="pub-input-titulo" placeholder="Ej: TU MARCA ACÁ" style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Texto / Descripción</label>
+            <textarea id="pub-input-texto" rows="3" placeholder="Descripción corta del servicio..." style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px; font-family: inherit;"></textarea>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Enlace de Destino (WhatsApp, Web o Redes)</label>
+            <input type="text" id="pub-input-link" placeholder="Ej: https://wa.me/549... o https://instagram.com/..." style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label style="color: var(--primary); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Texto del Botón</label>
+            <input type="text" id="pub-input-btn" placeholder="Ej: CONTACTAR POR WHATSAPP / VISITAR WEB" style="background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px;">
+        </div>
+
+        <button onclick="agregarPublicidadAdmin()" style="background: var(--success); color: #000; font-weight: 900; height: 48px; border: none; border-radius: 6px; cursor: pointer; text-transform: uppercase; margin-top: 5px;">
+            <i class="fas fa-plus-circle"></i> Agregar a la Rotación
+        </button>
+    </div>
+
+    <!-- Listado de publicidades activas con opción de eliminar -->
+    <h4 style="color: #fff; margin: 0 0 10px 0;">Anuncios en Rotación Actuales</h4>
+    <div id="lista-anuncios-admin" style="display: flex; flex-direction: column; gap: 10px;"></div>
+</div>
+
 <div class="search-container">
     <i class="fas fa-search"></i>
     <input type="text" id="bus" placeholder="Filtrar registros..." onkeyup="render()">
@@ -461,6 +502,7 @@
 
     // 2. Seleccionamos las secciones (asegurate que los IDs coincidan)
     const sectionPdv = document.getElementById('section-pdv');
+    const sectionPub = document.getElementById('section-pub'); 
     const contNormal = document.getElementById('cont');
     const statsGrid = document.querySelector('.stats-grid');
     const acordeon = document.getElementById('lista-lotes-acordeon');
@@ -469,14 +511,28 @@
     if (v === 'pdv') {
         // Ocultamos lo viejo y mostramos el mapa
         if(sectionPdv) sectionPdv.style.display = 'block';
+        if(sectionPub) sectionPub.style.display = 'none';
         if(contNormal) contNormal.style.display = 'none';
         if(statsGrid) statsGrid.style.display = 'none';
         if(acordeon) acordeon.style.display = 'none';
         
         // Arrancamos el mapa
         setTimeout(initMapAdmin, 100); 
-    } else {
-        // Volvemos a la normalidad: mostramos lo tuyo, ocultamos mapa
+    } 
+    else if (v === 'pub') { 
+        // Mostramos la sección de publicidad y ocultamos todo lo demás
+        if(sectionPdv) sectionPdv.style.display = 'none';
+        if(sectionPub) {
+            sectionPub.style.display = 'block';
+            renderAnunciosAdmin(); // Carga los anuncios al abrir la pestaña
+        }
+        if(contNormal) contNormal.style.display = 'none';
+        if(statsGrid) statsGrid.style.display = 'none';
+        if(acordeon) acordeon.style.display = 'none';
+    } 
+    else {
+        // Volvemos a la normalidad: mostramos lo tuyo, ocultamos mapa y publicidad
+        if(sectionPub) sectionPub.style.display = 'none';
         if(sectionPdv) sectionPdv.style.display = 'none';
         if(contNormal) contNormal.style.display = 'grid';
         if(statsGrid) statsGrid.style.display = 'grid';
@@ -486,6 +542,7 @@
         render(); 
     }
 }
+
 
     function render() {
     const cont = document.getElementById('cont');
@@ -1042,6 +1099,81 @@ async function generarYDescargarCodigos() {
         btn.disabled = false;
         btn.innerHTML = originalText;
     }
+}
+
+// --- FUNCIONES NUEVAS DE PUBLICIDAD ---
+function obtenerAnunciosStorage() {
+    const defaultAnuncios = [
+        {
+            titulo: "HACÉ CRECER TU NEGOCIO",
+            texto: "Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.",
+            link: "https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua.",
+            textoBoton: "ADQUIRÍ TU ESPACIO PUBLICITARIO"
+        }
+    ];
+    return JSON.parse(localStorage.getItem('listaAnuncios')) || defaultAnuncios;
+}
+
+function renderAnunciosAdmin() {
+    const listaDiv = document.getElementById('lista-anuncios-admin');
+    const anuncios = obtenerAnunciosStorage();
+
+    if (anuncios.length === 0) {
+        listaDiv.innerHTML = `<p style="color:#666; font-size:0.85rem;">No hay anuncios cargados.</p>`;
+        return;
+    }
+
+    listaDiv.innerHTML = anuncios.map((ad, index) => `
+        <div style="background: #111; border: 1px solid #333; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 15px;">
+            <div>
+                <span style="font-size: 0.65rem; color: var(--primary); font-weight: bold; display: block; margin-bottom: 3px;">ANUNCIO #${index + 1}</span>
+                <strong style="color: #fff; font-size: 0.95rem;">${ad.titulo}</strong>
+                <p style="color: #aaa; font-size: 0.8rem; margin: 4px 0 0 0;">${ad.texto}</p>
+                <small style="color: var(--success); font-size: 0.7rem; display: block; margin-top: 4px; word-break: break-all;">🔗 ${ad.link}</small>
+            </div>
+            <button onclick="eliminarPublicidadAdmin(${index})" style="background: #221111; color: #ff3333; border: 1px solid #442222; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.75rem; white-space: nowrap;">
+                <i class="fas fa-trash-alt"></i> ELIMINAR
+            </button>
+        </div>
+    `).join('');
+}
+
+function agregarPublicidadAdmin() {
+    const titulo = document.getElementById('pub-input-titulo').value.trim();
+    const texto = document.getElementById('pub-input-texto').value.trim();
+    const link = document.getElementById('pub-input-link').value.trim();
+    const textoBoton = document.getElementById('pub-input-btn').value.trim();
+
+    if (!titulo || !texto || !link || !textoBoton) {
+        alert("⚠️ Por favor completa todos los campos del anuncio.");
+        return;
+    }
+
+    const anuncios = obtenerAnunciosStorage();
+    anuncios.push({ titulo, texto, link, textoBoton });
+
+    localStorage.setItem('listaAnuncios', JSON.stringify(anuncios));
+
+    document.getElementById('pub-input-titulo').value = '';
+    document.getElementById('pub-input-texto').value = '';
+    document.getElementById('pub-input-link').value = '';
+    document.getElementById('pub-input-btn').value = '';
+
+    renderAnunciosAdmin();
+    alert("✅ ¡Anuncio agregado a la rotación con éxito!");
+}
+
+function eliminarPublicidadAdmin(index) {
+    let anuncios = obtenerAnunciosStorage();
+    if (anuncios.length <= 1) {
+        alert("⚠️ Debes tener al menos un anuncio en rotación.");
+        return;
+    }
+
+    anuncios.splice(index, 1);
+    localStorage.setItem('listaAnuncios', JSON.stringify(anuncios));
+    renderAnunciosAdmin();
+    alert("🗑️ Anuncio eliminado de la rotación.");
 }
 
 </script>
