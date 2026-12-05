@@ -1441,7 +1441,7 @@ const publicidadSchema = new mongoose.Schema({
     titulo: String,
     texto: String,
     link: String,
-    textoBoton: String
+    textoBoton: String,
     imagen: { type: String, default: "" }
 });
 const Publicidad = mongoose.models.Publicidad || mongoose.model('Publicidad', publicidadSchema);
