@@ -82,6 +82,31 @@
             margin-bottom: 8px;
             border: 1px solid rgba(255,255,255,0.06);
         }
+        /* Barra de Velocidad Épica con Resplandor */
+        .velocidad-container {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 12px;
+            text-align: left;
+        }
+        .barra-track {
+            width: 100%;
+            height: 12px;
+            background: #000;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 6px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.8);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .barra-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.2s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+            border-radius: 6px;
+        }
         /* Modal Estilizado */
         .modal {
             display: none;
@@ -153,9 +178,19 @@
         <!-- Botón Clic -->
         <button class="btn-click" id="btn-main-click" onclick="darClic()">¡CLIC!</button>
 
-        <!-- Medidor de velocidad -->
-        <div style="background: rgba(0,0,0,0.5); padding: 8px; border-radius: 8px; margin-top: 5px; font-size: 0.8rem; color: #00ff66;">
-            ⚡ Velocidad: <span id="velocidad-clicks" style="font-weight: bold;">0</span> clics/s | Mis Clics: <strong id="mis-clicks" style="color: #fff;">0</strong>
+        <!-- Barra de Velocidad Épica -->
+        <div class="velocidad-container">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: bold;">
+                <span style="color: #aaa;">⚡ Ritmo de Clics:</span>
+                <span id="velocidad-texto" style="color: #00ff66;">0 clics/s</span>
+            </div>
+            <div class="barra-track">
+                <div id="barra-velocidad-fill" class="barra-fill"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
+                <small style="color: #777; font-size: 0.7rem;">Mis Clics Totales:</small>
+                <strong id="mis-clicks" style="color: #fff; font-size: 0.85rem;">0</strong>
+            </div>
         </div>
     </div>
 
@@ -174,13 +209,22 @@
         </a>
     </div>
 
-    <!-- ZONA DE DONADORES / PREMIOS ACTIVOS -->
+    <!-- MURO DE DONACIONES Y CLICKS PREMIADOS -->
     <div class="card" style="border-color: #ff007f;">
         <h3 style="margin: 0 0 10px 0; color: #ff007f; font-size: 1.1rem;"><i class="fas fa-award"></i> Muro de Donantes & Clics Premiados</h3>
-        <div style="font-size: 0.82rem; color: #ddd; background: rgba(0,0,0,0.4); padding: 12px; border-radius: 8px; border-left: 3px solid #ff007f; text-align: left;">
-            <div style="margin-bottom: 6px;">💎 <strong>Patrocinador Destacado:</strong> Central Santua (Oficial)</div>
-            <div style="margin-bottom: 6px;">💰 <strong>Aporte / Premio:</strong> $5.000 ARS en Activaciones QR</div>
-            <div style="color: #00f2fe; font-weight: bold;">🎯 Clic Ganador Asignado: #10.000 / #5.000 / #1.000</div>
+        <div id="muro-donantes-container" style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- Ejemplo de cómo se verá configurado desde el Admin -->
+            <div style="background: rgba(0,0,0,0.4); padding: 12px; border-radius: 10px; border-left: 3px solid #ff007f; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <div style="color: #fff; font-weight: bold; font-size: 0.9rem;"><i class="fas fa-crown" style="color: #ffd700;"></i> Patrocinador Oficial: Central Santua</div>
+                    <div style="color: #00f2fe; font-size: 0.8rem; margin-top: 3px;">💰 Aporte: $5.000 ARS | 🎯 Clic Ganador: #10.000</div>
+                </div>
+                <div>
+                    <a href="https://instagram.com" target="_blank" class="badge-red" style="background: rgba(255,255,255,0.08); color: #e1306c; border: 1px solid #e1306c;">
+                        <i class="fab fa-instagram"></i> Instagram
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -244,7 +288,7 @@
     let ultimaMedicion = Date.now();
     let ultimoClickTime = 0;
 
-    // Verificar sesión al cargar la página para evitar falsos bloqueos
+    // Verificar sesión al cargar la página
     async function verificarSesionInicial() {
         try {
             const res = await fetch('/api/usuario_actual');
@@ -262,17 +306,38 @@
         }
     }
 
-    // Calcular velocidad de clics por segundo
+    // Sistema de Velocidad de Clics con Barra Dinámica (Verde -> Amarillo -> Naranja -> Rojo con Resplandor)
     setInterval(() => {
         const ahora = Date.now();
         const delta = (ahora - ultimaMedicion) / 1000;
-        if(delta >= 1) {
+        if(delta >= 0.5) {
             const velocidad = Math.round(clicksRecientes / delta);
-            document.getElementById('velocidad-clicks').textContent = velocidad;
+            document.getElementById('velocidad-texto').textContent = velocidad + " clics/s";
+            
+            const fill = document.getElementById('barra-velocidad-fill');
+            // Máximo estimado de velocidad fluida a 15 clics/s para llenar la barra
+            let porcentaje = Math.min((velocidad / 15) * 100, 100);
+            fill.style.width = porcentaje + "%";
+
+            // Transición de colores y resplandor según velocidad
+            if (velocidad < 4) {
+                fill.style.backgroundColor = "#00ff66"; // Verde
+                fill.style.boxShadow = "0 0 10px rgba(0, 255, 102, 0.5)";
+            } else if (velocidad < 8) {
+                fill.style.backgroundColor = "#f1c40f"; // Amarillo
+                fill.style.boxShadow = "0 0 12px rgba(241, 196, 15, 0.7)";
+            } else if (velocidad < 12) {
+                fill.style.backgroundColor = "#e67e22"; // Naranja
+                fill.style.boxShadow = "0 0 15px rgba(230, 126, 34, 0.8)";
+            } else {
+                fill.style.backgroundColor = "#ff0055"; // Rojo intenso con resplandor fuerte
+                fill.style.boxShadow = "0 0 20px rgba(255, 0, 85, 1)";
+            }
+
             clicksRecientes = 0;
             ultimaMedicion = ahora;
         }
-    }, 1000);
+    }, 500);
 
     function verificarYAbirPerfil() {
         if (!usuarioLogueadoGlobal) {
@@ -374,7 +439,7 @@
         }
 
         const ahora = Date.now();
-        if(ahora - ultimoClickTime < 50) return; // Anti-spam fluido
+        if(ahora - ultimoClickTime < 40) return; // Anti-spam fluido
         ultimoClickTime = ahora;
         clicksRecientes++;
 
