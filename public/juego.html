@@ -39,18 +39,18 @@
         }
         /* Botón Clic Gigante con Luces Neón */
         .btn-click {
-            width: 180px;
-            height: 180px;
+            width: 170px;
+            height: 170px;
             border-radius: 50%;
             background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            border: 4px solid rgba(255,255,255,0.8);
+            border: 4px solid rgba(255,255,255,0.9);
             color: #06111d;
             font-size: 1.6rem;
             font-weight: 900;
             cursor: pointer;
             box-shadow: 0 0 35px rgba(79, 172, 254, 0.7), inset 0 0 15px rgba(255,255,255,0.5);
-            transition: transform 0.08s ease, filter 0.2s, box-shadow 0.1s;
-            margin: 20px auto;
+            transition: transform 0.06s ease, filter 0.2s, box-shadow 0.1s;
+            margin: 15px auto;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -132,52 +132,55 @@
 <body>
 
 <div class="container">
-    <!-- Barra Superior -->
+    <!-- Barra Superior & Estado de Sesión -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
         <a href="index.html" style="color: var(--primary); text-decoration: none; font-weight: bold; font-size: 0.9rem;"><i class="fas fa-arrow-left"></i> Inicio</a>
-        <div style="display: flex; gap: 10px; align-items: center;">
+        <div style="display: flex; gap: 8px; align-items: center;">
             <span style="background: rgba(0,255,100,0.15); color: #00ff66; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; border: 1px solid rgba(0,255,100,0.4);">
                 <i class="fas fa-circle" style="font-size: 0.5rem;"></i> <span id="online-count">1</span> Online
             </span>
-            <button onclick="abrirModalPerfil()" style="background: #222; border: 1px solid var(--primary); color: var(--primary); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: bold; width:auto; margin:0;">
-                <i class="fas fa-user-cog"></i> Mi Perfil
+            <button onclick="verificarYAbirPerfil()" style="background: #222; border: 1px solid var(--primary); color: var(--primary); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: bold; width:auto; margin:0;">
+                <i class="fas fa-user-cog"></i> <span id="btn-perfil-texto">Mi Perfil</span>
             </button>
         </div>
     </div>
 
     <!-- SECCIÓN DE JUEGO PRINCIPAL -->
     <div class="card" style="border: 2px solid #00f2fe; box-shadow: 0 0 25px rgba(0,242,254,0.2);">
-        <div style="font-size: 0.75rem; letter-spacing: 2px; color: var(--primary); font-weight: bold;">CONTADOR GLOBAL COMUNITARIO ÚNICO</div>
+        <div style="font-size: 0.72rem; letter-spacing: 2px; color: var(--primary); font-weight: bold;">CONTADOR GLOBAL COMUNITARIO</div>
         <div id="contador-global" style="font-size: 3rem; font-weight: 900; color: #00f2fe; margin: 8px 0; text-shadow: 0 0 15px rgba(0,242,254,0.5);">0</div>
-        <p style="font-size: 0.8rem; color: #aaa; margin: 0 0 10px 0;">¡Cada clic se registra de forma única en la nube! Sin duplicados.</p>
 
         <!-- Botón Clic -->
         <button class="btn-click" id="btn-main-click" onclick="darClic()">¡CLIC!</button>
 
         <!-- Medidor de velocidad -->
-        <div style="background: rgba(0,0,0,0.5); padding: 8px; border-radius: 8px; margin-top: 10px; font-size: 0.8rem; color: #00ff66;">
+        <div style="background: rgba(0,0,0,0.5); padding: 8px; border-radius: 8px; margin-top: 5px; font-size: 0.8rem; color: #00ff66;">
             ⚡ Velocidad: <span id="velocidad-clicks" style="font-weight: bold;">0</span> clics/s | Mis Clics: <strong id="mis-clicks" style="color: #fff;">0</strong>
         </div>
     </div>
 
-    <!-- BOTÓN GRANDE WHATSAPP Y PREMIOS -->
+    <!-- ZONA DE DONACIÓN Y PUBLICIDAD DE REDES -->
     <div class="card" style="background: linear-gradient(135deg, #0b2514 0%, #041008 100%); border-color: #00ff66;">
-        <h3 style="margin: 0 0 8px 0; color: #00ff66; font-size: 1.1rem;"><i class="fab fa-whatsapp"></i> ¿Ganaste o querés publicitarte?</h3>
-        <p style="font-size: 0.8rem; color: #ccc; margin: 0 0 12px 0;">Reclamá tus premios o coordiná espacios publicitarios directamente con la administración.</p>
-        <a href="https://wa.me/5491151436396?text=Hola!%20Quiero%20consultar%20sobre%20los%20premios%20y%20publicidad%20en%20Central%20Santua." target="_blank" style="
+        <h3 style="margin: 0 0 6px 0; color: #00ff66; font-size: 1.1rem;"><i class="fab fa-whatsapp"></i> Patrocinadores & Publicidad</h3>
+        <p style="font-size: 0.82rem; color: #ccc; margin: 0 0 12px 0; line-height: 1.4;">
+            Publicita tus links de redes y dona un premio. Elegí vos el clic ganador y aparecé en el muro de honor.
+        </p>
+        <a href="https://wa.me/5491151436396?text=Hola!%20Quiero%20donar%20un%20premio,%20elegir%20el%20clic%20ganador%20y%20publicitar%20mis%20redes%20en%20Central%20Santua." target="_blank" style="
             display: flex; justify-content: center; align-items: center; gap: 8px;
             background: #25d366; color: #000; padding: 12px; border-radius: 10px;
             font-weight: 900; text-decoration: none; font-size: 0.95rem; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);
         ">
-            <i class="fab fa-whatsapp fa-lg"></i> DAR PREMIO Y PUBLICITAR MIS REDES
+            <i class="fab fa-whatsapp fa-lg"></i> PUBLICITÁ TUS REDES Y DONÁ UN PREMIO
         </a>
     </div>
 
-    <!-- ZONA DESTACADA DE GRANDES PREMIOS -->
+    <!-- ZONA DE DONADORES / PREMIOS ACTIVOS -->
     <div class="card" style="border-color: #ff007f;">
-        <h3 style="margin: 0 0 10px 0; color: #ff007f; font-size: 1.1rem;"><i class="fas fa-award"></i> Muro de Honor & Premios Clave</h3>
-        <div style="font-size: 0.85rem; color: #ddd; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px; border-left: 3px solid #ff007f; text-align: left;">
-            🔥 <strong>¡Atención jugadores!</strong> El sistema premia automáticamente en clics exactos configurados por la administración (Ej: Clic 5.000, 10.000, etc.). ¡El que da el clic exacto se lleva códigos únicos!
+        <h3 style="margin: 0 0 10px 0; color: #ff007f; font-size: 1.1rem;"><i class="fas fa-award"></i> Muro de Donantes & Clics Premiados</h3>
+        <div style="font-size: 0.82rem; color: #ddd; background: rgba(0,0,0,0.4); padding: 12px; border-radius: 8px; border-left: 3px solid #ff007f; text-align: left;">
+            <div style="margin-bottom: 6px;">💎 <strong>Patrocinador Destacado:</strong> Central Santua (Oficial)</div>
+            <div style="margin-bottom: 6px;">💰 <strong>Aporte / Premio:</strong> $5.000 ARS en Activaciones QR</div>
+            <div style="color: #00f2fe; font-weight: bold;">🎯 Clic Ganador Asignado: #10.000 / #5.000 / #1.000</div>
         </div>
     </div>
 
@@ -236,9 +239,28 @@
 </div>
 
 <script>
+    let usuarioLogueadoGlobal = false;
     let clicksRecientes = 0;
     let ultimaMedicion = Date.now();
-    let ultimoClickTime = 0; // Anti-spam / Anti-autoclick básico
+    let ultimoClickTime = 0;
+
+    // Verificar sesión al cargar la página para evitar falsos bloqueos
+    async function verificarSesionInicial() {
+        try {
+            const res = await fetch('/api/usuario_actual');
+            const data = await res.json();
+            if (data.logueado) {
+                usuarioLogueadoGlobal = true;
+                if(data.user && data.user.username) {
+                    document.getElementById('btn-perfil-texto').textContent = data.user.username;
+                }
+            } else {
+                usuarioLogueadoGlobal = false;
+            }
+        } catch(e) {
+            usuarioLogueadoGlobal = false;
+        }
+    }
 
     // Calcular velocidad de clics por segundo
     setInterval(() => {
@@ -252,9 +274,15 @@
         }
     }, 1000);
 
-    function abrirModalPerfil() {
+    function verificarYAbirPerfil() {
+        if (!usuarioLogueadoGlobal) {
+            alert("⚠️ Debes iniciar sesión para editar tu perfil.");
+            window.location.href = "login.html";
+            return;
+        }
         document.getElementById('modal-perfil').style.display = 'flex';
     }
+
     function cerrarModalPerfil() {
         document.getElementById('modal-perfil').style.display = 'none';
     }
@@ -288,12 +316,16 @@
                 document.getElementById('online-count').textContent = data.onlineCount || 1;
 
                 if (data.miPerfil) {
+                    usuarioLogueadoGlobal = true;
                     document.getElementById('mis-clicks').textContent = data.miPerfil.totalClicks.toLocaleString();
                     document.getElementById('modal-username').value = data.miPerfil.username || '';
                     document.getElementById('modal-red').value = data.miPerfil.redSocial || '';
+                    if(data.miPerfil.username) {
+                        document.getElementById('btn-perfil-texto').textContent = data.miPerfil.username;
+                    }
                 }
 
-                // Renderizar Ranking Top 30 con foto y red social formateada
+                // Renderizar Ranking Top 30
                 const rankingDiv = document.getElementById('lista-ranking');
                 if (!data.ranking || data.ranking.length === 0) {
                     rankingDiv.innerHTML = `<p style="color:#666; text-align:center;">No hay jugadores todavía.</p>`;
@@ -319,7 +351,7 @@
                 // Renderizar Últimos Ganadores
                 const ganadoresDiv = document.getElementById('lista-ganadores');
                 if (!data.ultimosGanadores || data.ultimosGanadores.length === 0) {
-                    ganadoresDiv.innerHTML = `<p style="color:#666; text-align:center;">Sé el primero en ganar un premio.</p>`;
+                    ganadoresDiv.innerHTML = `<p style="color:#666; text-align:center;">Aún no hay ganadores registrados.</p>`;
                 } else {
                     ganadoresDiv.innerHTML = data.ultimosGanadores.map(g => `
                         <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #ff007f;">
@@ -335,9 +367,14 @@
     }
 
     async function darClic() {
-        // Protección anti-autoclick rudimentaria en cliente (mínimo 60ms entre clics manuales)
+        if (!usuarioLogueadoGlobal) {
+            alert("⚠️ Debes iniciar sesión o registrarte para participar y sumar clics en el ranking.");
+            window.location.href = "login.html";
+            return;
+        }
+
         const ahora = Date.now();
-        if(ahora - ultimoClickTime < 60) return;
+        if(ahora - ultimoClickTime < 50) return; // Anti-spam fluido
         ultimoClickTime = ahora;
         clicksRecientes++;
 
@@ -346,7 +383,8 @@
             const data = await res.json();
 
             if (res.status === 401) {
-                alert("⚠️ Debes iniciar sesión o registrarte para participar y sumar clics en el ranking.");
+                usuarioLogueadoGlobal = false;
+                alert("⚠️ Sesión expirada. Por favor vuelve a iniciar sesión.");
                 window.location.href = "login.html";
                 return;
             }
@@ -367,7 +405,6 @@
         }
     }
 
-    // Convertir foto subida desde dispositivo a Base64 de alta calidad y comprimida
     function guardarPerfilModal() {
         const username = document.getElementById('modal-username').value.trim();
         const redSocial = document.getElementById('modal-red').value.trim();
@@ -384,7 +421,7 @@
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const maxSize = 250; // Redimensionar para optimizar BD
+                    const maxSize = 250;
                     let width = img.width;
                     let height = img.height;
                     if (width > height) { if (width > maxSize) { height *= maxSize / width; width = maxSize; } }
@@ -427,7 +464,6 @@
         }
     }
 
-    // Sistema de Chat en Vivo
     async function cargarChat() {
         try {
             const res = await fetch('/api/chat/mensajes');
@@ -446,6 +482,12 @@
     }
 
     async function enviarMensajeChat() {
+        if (!usuarioLogueadoGlobal) {
+            alert("⚠️ Debes iniciar sesión para escribir en el chat.");
+            window.location.href = "login.html";
+            return;
+        }
+
         const input = document.getElementById('chat-input');
         const texto = input.value.trim();
         if(!texto) return;
@@ -461,12 +503,13 @@
                 input.value = '';
                 cargarChat();
             } else {
-                alert(data.message || "Debes iniciar sesión para escribir en el chat.");
+                alert(data.message || "Error al enviar mensaje.");
             }
         } catch(e){}
     }
 
-    // Inicializar y actualizar datos cada 4 segundos de forma fluida
+    // Inicialización al cargar la página
+    verificarSesionInicial();
     cargarDatosJuego();
     cargarChat();
     setInterval(() => {
