@@ -53,7 +53,7 @@
     width: 100%;
     max-width: 440px;
     box-sizing: border-box;
-    padding: 16px 18px;
+    padding: 18px 20px 14px;
     border: 1px solid rgba(79,172,254,0.65);
     border-radius: 14px;
     background: linear-gradient(135deg, #111923 0%, #080d14 100%);
@@ -66,17 +66,41 @@
         font-weight: 800;
         color: #4facfe;
         margin-bottom: 7px;
+    "
+    <!-- ESPACIO PUBLICITARIO -->
+<section aria-label="Espacio publicitario" style="
+    width: 100%;
+    max-width: 440px;
+    box-sizing: border-box;
+    padding: 18px 20px 14px;
+    border: 1px solid rgba(79,172,254,0.65);
+    border-radius: 14px;
+    background: linear-gradient(135deg, #111923 0%, #080d14 100%);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    text-align: center;
+    transition: opacity 0.4s ease-in-out;
+">
+    <div style="
+        font-size: 0.72rem;
+        letter-spacing: 2px;
+        font-weight: 800;
+        color: #4facfe;
+        margin-bottom: 7px;
     ">ESPACIO PUBLICITARIO</div>
 
-    <h3 style="margin: 0 0 6px; color: #fff; font-size: 1.12rem; font-weight: 800;">
+    <!-- Título dinámico -->
+    <h3 id="pub-titulo" style="margin: 0 0 6px; color: #fff; font-size: 1.12rem; font-weight: 800;">
         HACÉ CRECER TU NEGOCIO
     </h3>
 
-    <p style="margin: 0 0 13px; color: #c8d1dc; font-size: 0.88rem; line-height: 1.45;">
+    <!-- Texto/Descripción dinámica -->
+    <p id="pub-texto" style="margin: 0 0 14px; color: #c8d1dc; font-size: 0.88rem; line-height: 1.45;">
         Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.
     </p>
 
+    <!-- Botón principal del anuncio (Puede ir a WhatsApp, Web o Red Social) -->
     <a
+        id="pub-link"
         href="https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua."
         target="_blank"
         rel="noopener noreferrer"
@@ -94,11 +118,72 @@
             font-weight: 800;
             text-decoration: none;
             letter-spacing: 0.3px;
+            margin-bottom: 12px;
         "
     >
-        ADQUIRÍ TU ESPACIO PUBLICITARIO
+        <span id="pub-btn-texto">ADQUIRÍ TU ESPACIO PUBLICITARIO</span>
     </a>
+
+    <!-- Cartel secundario permanente para que otros puedan contratar -->
+    <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; margin-top: 4px;">
+        <a href="https://wa.me/5491151436396?text=Hola%2C%20quiero%20publicitar%20mi%20negocio%20en%20este%20espacio."
+           target="_blank"
+           rel="noopener noreferrer"
+           style="color: #8a99ad; font-size: 0.75rem; text-decoration: none; font-weight: 600; transition: color 0.2s;"
+           onmouseover="this.style.color='#4facfe'"
+           onmouseout="this.style.color='#8a99ad'"
+        >
+            ¿Querés publicitar tu negocio acá? Hacé clic aquí
+        </a>
+    </div>
 </section>
+
+<!-- Script de Rotación Automática y Enlaces Dinámicos -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const defaultAnuncios = [
+            {
+                titulo: "HACÉ CRECER TU NEGOCIO",
+                texto: "Promocioná tu marca o servicio en Central Santua y llegá a nuevas personas.",
+                link: "https://wa.me/5491151436396?text=Hola%2C%20quiero%20adquirir%20un%20espacio%20publicitario%20en%20Central%20Santua.",
+                textoBoton: "ADQUIRÍ TU ESPACIO PUBLICITARIO"
+            }
+        ];
+
+        let anuncios = JSON.parse(localStorage.getItem('listaAnuncios')) || defaultAnuncios;
+        if (anuncios.length === 0) anuncios = defaultAnuncios;
+
+        let currentIndex = 0;
+        const section = document.querySelector('section[aria-label="Espacio publicitario"]');
+        const tituloEl = document.getElementById('pub-titulo');
+        const textoEl = document.getElementById('pub-texto');
+        const linkEl = document.getElementById('pub-link');
+        const btnTextoEl = document.getElementById('pub-btn-texto');
+
+        function mostrarAnuncio(index) {
+            const ad = anuncios[index];
+            if (!ad) return;
+
+            section.style.opacity = 0;
+            setTimeout(() => {
+                tituloEl.textContent = ad.titulo;
+                textoEl.textContent = ad.texto;
+                linkEl.href = ad.link; // Soporta WhatsApp, Web o Redes Sociales
+                btnTextoEl.textContent = ad.textoBoton;
+                section.style.opacity = 1;
+            }, 300);
+        }
+
+        mostrarAnuncio(currentIndex);
+
+        if (anuncios.length > 1) {
+            setInterval(() => {
+                currentIndex = (currentIndex + 1) % anuncios.length;
+                mostrarAnuncio(currentIndex);
+            }, 7000);
+        }
+    });
+</script>
 <!-- FIN ESPACIO PUBLICITARIO -->
 
 
