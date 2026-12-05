@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zona de Juegos y Premios - Central Santua</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4facfe;
+            --secondary: #00f2fe;
+            --bg: #06090f;
+            --card-bg: #101722;
+        }
+        body {
+            background-color: var(--bg);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(79, 172, 254, 0.3);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        .btn-click {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            color: #06111d;
+            font-size: 1.5rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(79, 172, 254, 0.6);
+            transition: transform 0.1s ease, filter 0.2s;
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+        }
+        .btn-click:active {
+            transform: scale(0.92);
+        }
+        input, button {
+            background: #000;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 8px;
+        }
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <a href="index.html" style="color: var(--primary); text-decoration: none; font-weight: bold;"><i class="fas fa-arrow-left"></i> Volver al Inicio</a>
+        <h2 style="margin: 0; color: var(--primary);">🎮 CLICMANÍA SANTUA</h2>
+    </div>
+
+    <!-- SECCIÓN DE JUEGO PRINCIPAL -->
+    <div class="card">
+        <div style="font-size: 0.75rem; letter-spacing: 2px; color: var(--primary); font-weight: bold;">CONTADOR GLOBAL COMUNITARIO</div>
+        <div id="contador-global" style="font-size: 2.8rem; font-weight: 900; color: #00f2fe; margin: 10px 0;">0</div>
+        <p style="font-size: 0.85rem; color: #aaa; margin: 0;">¡Cada clic cuenta para llegar al número premiado!</p>
+
+        <button class="btn-click" onclick="darClic()">¡CLIC!</button>
+
+        <div style="display: flex; justify-content: space-around; margin-top: 15px; font-size: 0.9rem; color: #ccc;">
+            <div>Mis Clics: <strong id="mis-clicks" style="color: #fff;">0</strong></div>
+        </div>
+    </div>
+
+    <!-- CONFIGURAR PERFIL PARA EL RANKING -->
+    <div class="card">
+        <h3 style="margin-top: 0; color: var(--primary); font-size: 1.1rem;"><i class="fas fa-user-edit"></i> Tu Perfil en el Ranking</h3>
+        <p style="font-size: 0.8rem; color: #aaa;">Personaliza tu tarjeta para aparecer en el top mundial.</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
+            <label style="font-size: 0.75rem; color: var(--primary); font-weight: bold;">NOMBRE DE USUARIO</label>
+            <input type="text" id="input-username" placeholder="Tu apodo">
+
+            <label style="font-size: 0.75rem; color: var(--primary); font-weight: bold;">FOTO DE PERFIL (URL de imagen)</label>
+            <input type="text" id="input-foto" placeholder="https://...">
+
+            <label style="font-size: 0.75rem; color: var(--primary); font-weight: bold;">RED SOCIAL (Instagram / WhatsApp / X)</label>
+            <input type="text" id="input-red" placeholder="@tu_instagram">
+
+            <button onclick="guardarPerfil()" style="background: var(--primary); color: #06111d; font-weight: 900; cursor: pointer; margin-top: 5px;">GUARDAR PERFIL</button>
+        </div>
+    </div>
+
+    <!-- RANKING DE USUARIOS -->
+    <div class="card">
+        <h3 style="margin-top: 0; color: #00f2fe; font-size: 1.1rem;"><i class="fas fa-trophy"></i> Top 30 Jugadores</h3>
+        <div id="lista-ranking" style="max-height: 400px; overflow-y: auto; text-align: left;">
+            <p style="color: #666; text-align: center;">Cargando ranking...</p>
+        </div>
+    </div>
+
+    <!-- ULTIMOS GANADORES -->
+    <div class="card">
+        <h3 style="margin-top: 0; color: #ff007f; font-size: 1.1rem;"><i class="fas fa-medal"></i> Últimos Ganadores de Premios</h3>
+        <div id="lista-ganadores" style="text-align: left;">
+            <p style="color: #666; text-align: center;">Aún no hay ganadores registrados.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function cargarDatosJuego() {
+        try {
+            const res = await fetch('/api/juego/datos');
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('contador-global').textContent = data.contadorGlobal.toLocaleString();
+
+                if (data.miPerfil) {
+                    document.getElementById('mis-clicks').textContent = data.miPerfil.totalClicks.toLocaleString();
+                    document.getElementById('input-username').value = data.miPerfil.username || '';
+                    document.getElementById('input-foto').value = data.miPerfil.foto || '';
+                    document.getElementById('input-red').value = data.miPerfil.redSocial || '';
+                }
+
+                // Renderizar Ranking Top 30
+                const rankingDiv = document.getElementById('lista-ranking');
+                if (data.ranking.length === 0) {
+                    rankingDiv.innerHTML = `<p style="color:#666; text-align:center;">No hay jugadores todavía.</p>`;
+                } else {
+                    rankingDiv.innerHTML = data.ranking.map((u, i) => `
+                        <div class="ranking-item">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="font-weight: bold; color: var(--primary); width: 25px;">#${i+1}</span>
+                                <img src="${u.foto || 'https://via.placeholder.com/40'}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid var(--primary);">
+                                <div>
+                                    <strong style="font-size: 0.9rem; display: block; color: #fff;">${u.username}</strong>
+                                    <small style="color: #888; font-size: 0.7rem;">${u.redSocial || ''}</small>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <strong style="color: #00f2fe; font-size: 0.95rem;">${u.totalClicks.toLocaleString()}</strong>
+                                <small style="display: block; color: #666; font-size: 0.65rem;">clics</small>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Renderizar Últimos Ganadores
+                const ganadoresDiv = document.getElementById('lista-ganadores');
+                if (data.ultimosGanadores.length === 0) {
+                    ganadoresDiv.innerHTML = `<p style="color:#666; text-align:center;">Sé el primero en ganar un premio.</p>`;
+                } else {
+                    ganadoresDiv.innerHTML = data.ultimosGanadores.map(g => `
+                        <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #ff007f;">
+                            <strong style="color: #fff; font-size: 0.9rem;">${g.username}</strong> ganó en el <span style="color: var(--primary);">clic #${g.clickNumero.toLocaleString()}</span>
+                            <div style="margin-top: 4px; font-family: monospace; color: #00f2fe; font-size: 0.85rem;">🎁 Código: ${g.codigoPremio}</div>
+                        </div>
+                    `).join('');
+                }
+            }
+        } catch (e) {
+            console.error("Error cargando datos del juego", e);
+        }
+    }
+
+    async function darClic() {
+        try {
+            const res = await fetch('/api/juego/clic', { method: 'POST' });
+            const data = await res.json();
+
+            if (res.status === 401) {
+                alert("⚠️ Debes iniciar sesión o registrarte para participar del juego y sumar clics.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            if (data.success) {
+                document.getElementById('contador-global').textContent = data.contadorGlobal.toLocaleString();
+                document.getElementById('mis-clicks').textContent = data.misClicks.toLocaleString();
+
+                if (data.gano) {
+                    alert(`🎉 ¡FELICIDADES! ¡Ganaste un premio en el clic exacto #${data.contadorGlobal}!\n\nTu código alfanumérico de reclamo es: ${data.codigoPremio}\n\nHacé clic en aceptar para reclamarlo por WhatsApp.`);
+                    const mensaje = encodeURIComponent(`¡Hola! Gané el premio con el código ${data.codigoPremio} en el clic #${data.contadorGlobal} en Central Santua.`);
+                    window.open(`https://wa.me/5491151436396?text=${mensaje}`, '_blank');
+                    cargarDatosJuego();
+                }
+            }
+        } catch (e) {
+            console.error("Error al registrar clic", e);
+        }
+    }
+
+    async function guardarPerfil() {
+        const username = document.getElementById('input-username').value.trim();
+        const foto = document.getElementById('input-foto').value.trim();
+        const redSocial = document.getElementById('input-red').value.trim();
+
+        if (!username) {
+            alert("⚠️ El nombre de usuario es obligatorio.");
+            return;
+        }
+
+        const res = await fetch('/api/juego/actualizar-perfil', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, foto, redSocial })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+            alert("✅ ¡Perfil actualizado con éxito en el ranking!");
+            cargarDatosJuego();
+        } else {
+            alert("❌ Error al actualizar el perfil.");
+        }
+    }
+
+    // Cargar al abrir la página y refrescar cada 5 segundos para ver clics de otros usuarios en tiempo real
+    cargarDatosJuego();
+    setInterval(cargarDatosJuego, 5000);
+</script>
+
+</body>
+</html>

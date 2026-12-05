@@ -1479,6 +1479,163 @@ app.post('/api/admin/publicidades/guardar', async (req, res) => {
     }
 });
 
+// --- MOLDE Y LÓGICA DE JUEGO Y CLICS (NUBE) ---
+const clickSchema = new mongoose.Schema({
+    email: { type: String, unique: true, required: true },
+    username: { type: String, default: "Usuario" },
+    foto: { type: String, default: "" },
+    redSocial: { type: String, default: "" },
+    totalClicks: { type: Number, default: 0 }
+});
+const ClickUser = mongoose.models.ClickUser || mongoose.model('ClickUser', clickSchema);
+
+const globalStatsSchema = new mongoose.Schema({
+    nombre: { type: String, default: "global_clicks" },
+    contadorGlobal: { type: Number, default: 0 }
+});
+const GlobalStat = mongoose.models.GlobalStat || mongoose.model('GlobalStat', globalStatsSchema);
+
+const ganadorSchema = new mongoose.Schema({
+    email: String,
+    username: String,
+    clickNumero: Number,
+    codigoPremio: String,
+    fecha: { type: Date, default: Date.now }
+});
+const Ganador = mongoose.models.Ganador || mongoose.model('Ganador', ganadorSchema);
+
+// Tabla de premios ganadores configurables por el Admin
+const premioConfigSchema = new mongoose.Schema({
+    numeroGanador: { type: Number, unique: true },
+    codigoPremio: String,
+    reclamado: { type: Boolean, default: false }
+});
+const PremioConfig = mongoose.models.PremioConfig || mongoose.model('PremioConfig', premioConfigSchema);
+
+// Ruta para dar un click (Suma al global, al usuario, y revisa si ganó)
+app.post('/api/juego/clic', async (req, res) => {
+    try {
+        if (!req.isAuthenticated() && (!req.session || !req.session.user)) {
+            return res.status(401).json({ success: false, message: "Debes iniciar sesión para jugar." });
+        }
+        const email = req.user ? req.user.email : req.session.user.email;
+
+        // 1. Incrementar contador global en la nube
+        let statGlobal = await GlobalStat.findOneAndUpdate(
+            { nombre: "global_clicks" },
+            { $inc: { contadorGlobal: 1 } },
+            { new: true, upsert: true }
+        );
+        const numeroActual = statGlobal.contadorGlobal;
+
+        // 2. Incrementar clics del usuario actual (crea su perfil si no existe)
+        let userClick = await ClickUser.findOne({ email });
+        if (!userClick) {
+            const nombreDef = (req.user && req.user.username) ? req.user.username : email.split('@')[0];
+            const fotoDef = (req.user && req.user.foto) ? req.user.foto : "";
+            userClick = new ClickUser({ email, username: nombreDef, foto: fotoDef, totalClicks: 0 });
+        }
+        userClick.totalClicks += 1;
+        await userClick.save();
+
+        // 3. Revisar si este número coincide con un premio configurado por el admin
+        const premioConfigurado = await PremioConfig.findOne({ numeroGanador: numeroActual, reclamado: false });
+        let ganoPremio = null;
+
+        if (premioConfigurado) {
+            premioConfigurado.reclamado = true;
+            await premioConfigurado.save();
+
+            ganoPremio = premioConfigurado.codigoPremio;
+
+            // Guardar en la lista de ganadores
+            await Ganador.create({
+                email,
+                username: userClick.username,
+                clickNumero: numeroActual,
+                codigoPremio: ganoPremio
+            });
+        }
+
+        res.json({
+            success: true,
+            contadorGlobal: numeroActual,
+            misClicks: userClick.totalClicks,
+            gano: !!ganoPremio,
+            codigoPremio: ganoPremio
+        });
+
+    } catch (e) {
+        console.error("Error en clic de juego:", e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Ruta para obtener datos del juego (Ranking, Global, Ganadores recientes)
+app.get('/api/juego/datos', async (req, res) => {
+    try {
+        const statGlobal = await GlobalStat.findOne({ nombre: "global_clicks" });
+        const contadorGlobal = statGlobal ? statGlobal.contadorGlobal : 0;
+
+        const ranking = await ClickUser.find({})
+            .sort({ totalClicks: -1 })
+            .limit(30)
+            .select('username foto redSocial totalClicks email');
+
+        const ultimosGanadores = await Ganador.find({})
+            .sort({ fecha: -1 })
+            .limit(10);
+
+        let miPerfil = null;
+        if (req.isAuthenticated() || (req.session && req.session.user)) {
+            const email = req.user ? req.user.email : req.session.user.email;
+            miPerfil = await ClickUser.findOne({ email });
+        }
+
+        res.json({
+            success: true,
+            contadorGlobal,
+            ranking,
+            ultimosGanadores,
+            miPerfil
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Ruta para actualizar Perfil del Jugador (Foto, Nombre, Red Social)
+app.post('/api/juego/actualizar-perfil', async (req, res) => {
+    try {
+        if (!req.isAuthenticated() && (!req.session || !req.session.user)) {
+            return res.status(401).json({ success: false, message: "No autorizado" });
+        }
+        const email = req.user ? req.user.email : req.session.user.email;
+        const { username, foto, redSocial } = req.body;
+
+        await ClickUser.findOneAndUpdate(
+            { email },
+            { username, foto, redSocial },
+            { upsert: true }
+        );
+
+        res.json({ success: true, message: "Perfil actualizado con éxito" });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Ruta de Admin para configurar un premio en un número de clic específico
+app.post('/api/admin/configurar-premio', async (req, res) => {
+    try {
+        const { numeroGanador, codigoPremio } = req.body;
+        await PremioConfig.create({ numeroGanador, codigoPremio, reclamado: false });
+        res.json({ success: true, message: `Premio configurado para el clic N° ${numeroGanador}` });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 SERVIDOR CENTRAL SANTUA ACTIVO EN PUERTO ${PORT}`);
