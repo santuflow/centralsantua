@@ -364,6 +364,18 @@
         </button>
     </div>
 
+    <!-- PANEL DE CONFIGURACIÓN DE RELOJ / PRÓXIMO JUEGO -->
+<div style="background: rgba(0,242,254,0.05); border: 1px solid #00f2fe; padding: 15px; border-radius: 12px; margin-bottom: 20px; text-align: left;">
+    <h4 style="margin: 0 0 8px 0; color: #00f2fe; font-size: 1rem;"><i class="fas fa-clock"></i> Programar Próximo Juego / Apertura</h4>
+    <p style="font-size: 0.8rem; color: #aaa; margin: 0 0 10px 0;">Selecciona la fecha y hora exacta en la que habilitará la próxima ronda. Al llegar a cero, el reloj desaparecerá solo.</p>
+    
+    <input type="datetime-local" id="admin-input-tiempo" style="background:#000; border:1px solid #333; color:#fff; padding:10px; border-radius:8px; width:100%; margin-bottom:10px; box-sizing:border-box;">
+    
+    <button onclick="guardarTiempoRelojAdmin()" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; font-weight: 900; border: none; padding: 10px; border-radius: 8px; cursor: pointer; width: 100%; text-transform: uppercase; font-size: 0.85px;">
+        💾 Guardar y Publicar Reloj
+    </button>
+</div>
+
     <!-- Lista de control en Admin -->
     <div style="margin-top: 15px;">
         <h4 style="font-size: 0.9rem; color: #4facfe;">📋 Donantes Registrados:</h4>
@@ -1389,6 +1401,30 @@ async function guardarAnunciosEnNube(anuncios) {
             alert("❌ Error de red.");
         }
     }
+
+
+async function guardarTiempoRelojAdmin() {
+    const fechaHora = document.getElementById('admin-input-tiempo').value;
+    if(!fechaHora) {
+        alert("⚠️ Selecciona una fecha y hora válida.");
+        return;
+    }
+    try {
+        const res = await fetch('/api/admin/guardar-reloj', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tiempoObjetivo: fechaHora })
+        });
+        const data = await res.json();
+        if(data.success) {
+            alert("✅ ¡Reloj del próximo juego actualizado con éxito!");
+        } else {
+            alert("❌ Error al guardar.");
+        }
+    } catch(e) {
+        alert("❌ Error de red.");
+    }
+}
 
 </script>
 </body>
