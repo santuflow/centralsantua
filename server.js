@@ -90,6 +90,8 @@ const Usuario = mongoose.model('Usuario', usuarioSchema);
 Usuario.createIndexes();
 
 const app = express();
+// Indicarle a Express que confíe en el proxy de Render para leer las IPs reales
+app.set('trust proxy', true);
 
 app.use(express.json()); 
 app.use(express.urlencoded({ extended: true }));
@@ -1637,12 +1639,29 @@ app.post('/api/admin/configurar-premio', async (req, res) => {
 });
 
 
-// Memoria simple para tracking de usuarios online reales conectados
-let sesionesOnline = new Set();
-app.use((req, res, next) => {
-    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
-    sesionesOnline.add(ip);
-    setTimeout(() => sesionesOnline.delete(ip), 30000); // Expira tras 30s sin actividad
+// =========================================
+// SISTEMA DE USUARIOS ONLINE REALES (NUBE MONGODB)
+// =========================================
+const onlineSchema = new mongoose.Schema({
+    ip: { type: String, unique: true },
+    ultimoAcceso: { type: Date, default: Date.now }
+});
+const OnlineUser = mongoose.models.OnlineUser || mongoose.model('OnlineUser', onlineSchema);
+
+// Middleware que registra la IP en la nube en cada petición
+app.use(async (req, res, next) => {
+    try {
+        const ip = (req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress;
+        if (ip) {
+            await OnlineUser.findOneAndUpdate(
+                { ip: ip },
+                { ultimoAcceso: new Date() },
+                { upsert: true, setDefaultsOnInsert: true }
+            );
+        }
+    } catch (e) {
+        // Error silencioso para no frenar la web
+    }
     next();
 });
 
