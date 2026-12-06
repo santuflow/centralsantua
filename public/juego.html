@@ -164,9 +164,9 @@
             <span style="background: rgba(0,255,100,0.15); color: #00ff66; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; border: 1px solid rgba(0,255,100,0.4);">
                 <i class="fas fa-circle" style="font-size: 0.5rem;"></i> <span id="online-count">1</span> Online
             </span>
-            <button onclick="verificarYAbirPerfil()" style="background: #222; border: 1px solid var(--primary); color: var(--primary); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: bold; width:auto; margin:0;">
-                <i class="fas fa-user-cog"></i> <span id="btn-perfil-texto">Mi Perfil</span>
-            </button>
+            <<button onclick="verificarYAbirPerfil()" style="background: rgba(79, 172, 254, 0.15); border: 1px solid var(--primary); color: var(--primary); padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; font-weight: bold; width:auto; margin:0; box-shadow: 0 0 10px rgba(79, 172, 254, 0.3);">
+    <i class="fas fa-user-shield"></i> <span id="btn-perfil-texto">⚙️ Configurar Mi Perfil</span>
+</button>
         </div>
     </div>
 
@@ -436,14 +436,30 @@
                     `).join('');
                 }
 
-                // Renderizar Últimos Ganadores
+                // Renderizar Últimos Ganadores con foto, red social y clic ganador (¡Código oculto por seguridad!)
                 const ganadoresDiv = document.getElementById('lista-ganadores');
                 if (!data.ultimosGanadores || data.ultimosGanadores.length === 0) {
                     ganadoresDiv.innerHTML = `<p style="color:#666; text-align:center;">Aún no hay ganadores registrados.</p>`;
                 } else {
                     ganadoresDiv.innerHTML = data.ultimosGanadores.map(g => `
-                        <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #ff007f;">
-                            <strong style="color: #fff; font-size: 0.9rem;">${g.username}</strong> ganó en el <span style="color: var(--primary);">clic #${g.clickNumero.toLocaleString()}</span>
+                        <div style="background: rgba(0,0,0,0.4); padding: 12px; border-radius: 10px; margin-bottom: 8px; border-left: 3px solid #ff007f; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid rgba(255,255,255,0.06);">
+                            <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
+                                <img src="${g.foto || 'https://via.placeholder.com/40'}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #ff007f; flex-shrink: 0;">
+                                <div style="overflow: hidden;">
+                                    <strong style="font-size: 0.9rem; display: block; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${g.username}</strong>
+                                    <div style="font-size: 0.78rem; color: #00f2fe; margin-top: 2px;">
+                                        Ganó en el <strong>clic #${g.clickNumero.toLocaleString()}</strong>
+                                    </div>
+                                    <div style="margin-top: 4px;">
+                                        ${renderizarRedSocial(g.redSocial)}
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="flex-shrink: 0; text-align: right;">
+                                <span style="background: rgba(255,0,127,0.15); color: #ff007f; border: 1px solid rgba(255,0,127,0.4); padding: 5px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
+                                    <i class="fas fa-lock"></i> RECLAMADO
+                                </span>
+                            </div>
                         </div>
                     `).join('');
                 }
@@ -457,6 +473,14 @@
         if (!usuarioLogueadoGlobal) {
             alert("⚠️ Debes iniciar sesión o registrarte para participar y sumar clics en el ranking.");
             window.location.href = "login.html";
+            return;
+        }
+
+        // VALIDACIÓN DE PERFIL OBLIGATORIO: Frena el clic si no eligió su apodo
+        const inputUsername = document.getElementById('modal-username').value.trim();
+        if (!inputUsername || inputUsername === "" || inputUsername === "Usuario") {
+            alert("⚠️ ¡Atención! Debes configurar tu Nombre de Perfil tocando el botón azul de arriba a la derecha ('⚙️ Configurar Mi Perfil') antes de poder jugar.");
+            document.getElementById('modal-perfil').style.display = 'flex';
             return;
         }
 
