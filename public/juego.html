@@ -260,18 +260,6 @@
         </div>
     </div>
 
-    <!-- CHAT EN VIVO COMUNITARIO -->
-    <div class="card">
-        <h3 style="margin-top: 0; color: var(--primary); font-size: 1.1rem;"><i class="fas fa-comments"></i> Chat en Vivo Comunitario</h3>
-        <div id="chat-mensajes" style="height: 180px; overflow-y: auto; background: #000; border: 1px solid #222; border-radius: 8px; padding: 10px; margin-bottom: 10px; text-align: left; display: flex; flex-direction: column; gap: 6px;">
-            <span style="color: #555; font-size: 0.75rem; text-align: center;">Conectando al chat global...</span>
-        </div>
-        <div style="display: flex; gap: 8px;">
-            <input type="text" id="chat-input" placeholder="Escribe un mensaje..." style="margin:0;" onkeypress="if(event.key==='Enter')enviarMensajeChat()">
-            <button onclick="enviarMensajeChat()" style="width: auto; background: var(--primary); color: #000; font-weight: bold; margin:0; padding: 0 15px;"><i class="fas fa-paper-plane"></i></button>
-        </div>
-    </div>
-</div>
 
 <!-- MODAL EDITAR PERFIL -->
 <div id="modal-perfil" class="modal">
@@ -828,7 +816,7 @@ async function cargarPremiosEnModal() {
 </script>
 
 
-<!-- MODAL FLOTANTE DE PREMIO ÉPICO (PROFESIONAL Y BLINDADO) -->
+<!-- MODAL FLOTANTE DE PREMIO -->
 <div id="modal-premio-ganado" class="modal" style="display: none;">
     <div class="modal-content" id="capturable-modal-box" style="background: linear-gradient(135deg, #0d131f 0%, #15081f 100%); border: 3px solid #ff007f; text-align: center;">
         <div style="font-size: 3rem; margin-bottom: 5px;">🎉</div>
