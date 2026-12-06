@@ -209,21 +209,21 @@
         </a>
     </div>
 
-    <!-- MURO DE DONACIONES Y CLICKS PREMIADOS -->
-    <div class="card" style="border-color: #ff007f;">
-        <h3 style="margin: 0 0 10px 0; color: #ff007f; font-size: 1.1rem;"><i class="fas fa-award"></i> Muro de Donantes & Clics Premiados</h3>
-        <div id="muro-donantes-container" style="display: flex; flex-direction: column; gap: 8px;">
-            <!-- Ejemplo de cómo se verá configurado desde el Admin -->
-            <div style="background: rgba(0,0,0,0.4); padding: 12px; border-radius: 10px; border-left: 3px solid #ff007f; text-align: left; display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <div style="color: #fff; font-weight: bold; font-size: 0.9rem;"><i class="fas fa-crown" style="color: #ffd700;"></i> Patrocinador Oficial: Central Santua</div>
-                    <div style="color: #00f2fe; font-size: 0.8rem; margin-top: 3px;">💰 Aporte: $5.000 ARS | 🎯 Clic Ganador: #10.000</div>
-                </div>
-                <div>
-                    <a href="https://instagram.com" target="_blank" class="badge-red" style="background: rgba(255,255,255,0.08); color: #e1306c; border: 1px solid #e1306c;">
-                        <i class="fab fa-instagram"></i> Instagram
-                    </a>
-                </div>
+    <!-- MURO DE DONANTES & CLICS PREMIADOS -->
+    <div class="card" style="border: 2px solid #ff007f; box-shadow: 0 0 20px rgba(255, 0, 127, 0.15);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+            <h3 style="margin: 0; color: #ff007f; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-award"></i> Muro de Donantes & Clics Premiados
+            </h3>
+            <span style="font-size: 0.7rem; background: rgba(255,0,127,0.1); color: #ff007f; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,0,127,0.3); font-weight: bold;">
+                PATROCINIOS OFICIALES
+            </span>
+        </div>
+        
+        <div id="muro-donantes-container" style="display: flex; flex-direction: column; gap: 10px;">
+            <!-- Se carga de forma dinámica y profesional desde la base de datos -->
+            <div style="text-align: center; padding: 15px; color: #666; font-size: 0.85rem;">
+                <i class="fas fa-spinner fa-spin"></i> Cargando patrocinadores...
             </div>
         </div>
     </div>
@@ -388,6 +388,29 @@
                     if(data.miPerfil.username) {
                         document.getElementById('btn-perfil-texto').textContent = data.miPerfil.username;
                     }
+                }
+
+                // Renderizar Muro de Donantes & Clics Premiados
+                const muroDiv = document.getElementById('muro-donantes-container');
+                if (!data.muroDonantes || data.muroDonantes.length === 0) {
+                    muroDiv.innerHTML = `<p style="color:#666; font-size:0.8rem; text-align:center;">Pronto nuevos patrocinadores y clics premiados.</p>`;
+                } else {
+                    muroDiv.innerHTML = data.muroDonantes.map(d => `
+                        <div style="background: rgba(0,0,0,0.45); padding: 12px; border-radius: 10px; border-left: 3px solid ${d.reclamado ? '#555' : '#ff007f'}; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; opacity: ${d.reclamado ? '0.6' : '1'};">
+                            <div>
+                                <div style="color: #fff; font-weight: bold; font-size: 0.9rem;">
+                                    <i class="fas fa-crown" style="color: #ffd700;"></i> ${d.donanteNombre}
+                                </div>
+                                <div style="color: #00f2fe; font-size: 0.8rem; margin-top: 3px;">
+                                    ${d.montoPesos ? `💰 Aporte: <strong>${d.montoPesos}</strong> | ` : ''}🎯 Clic Ganador: <strong>#${d.numeroGanador.toLocaleString()}</strong>
+                                    ${d.reclamado ? ' <span style="color:#00ff66;">(¡RECLAMADO!)</span>' : ''}
+                                </div>
+                            </div>
+                            <div style="flex-shrink: 0;">
+                                ${renderizarRedSocial(d.donanteRed)}
+                            </div>
+                        </div>
+                    `).join('');
                 }
 
                 // Renderizar Ranking Top 30

@@ -314,6 +314,133 @@
         </button>
     </div>
 
+
+    <!-- ZONA DE REINICIOS INDEPENDIENTES -->
+<div style="background: rgba(255, 0, 85, 0.08); border: 1px solid #ff0055; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+    <h3 style="color: #ff0055; margin-top: 0; font-size: 1rem;">⚠️ Limpieza y Reinicios del Juego</h3>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+        <button onclick="reiniciarSeccion('global')" style="background: #ff0055; color: #fff; border: none; padding: 10px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.8rem;">
+            🔄 Reiniciar Contador Global
+        </button>
+        <button onclick="reiniciarSeccion('usuarios')" style="background: #ff0055; color: #fff; border: none; padding: 10px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.8rem;">
+            🔄 Reiniciar Clics de Usuarios
+        </button>
+        <button onclick="reiniciarSeccion('ganadores')" style="background: #ff0055; color: #fff; border: none; padding: 10px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.8rem;">
+            🔄 Borrar Historial de Ganadores
+        </button>
+    </div>
+</div>
+
+    <!-- PANEL DE GESTIÓN DE DONANTES & PREMIOS -->
+<div style="background: #101722; border: 2px solid #ff007f; border-radius: 12px; padding: 20px; margin-top: 20px; color: #fff;">
+    <h3 style="color: #ff007f; margin-top: 0;"><i class="fas fa-award"></i> Gestión del Muro de Donantes & Clics Premiados</h3>
+    
+    <div style="background: rgba(0, 0, 0, 0.4); padding: 15px; border-radius: 8px; border: 1px solid #333;">
+        <h4 style="margin-top: 0; color: #00ff66; font-size: 0.95rem;">➕ Cargar Donación y Clic Ganador</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+            <div>
+                <label style="font-size: 0.75rem; color: #aaa;">Usuario / Marca que Donó:</label>
+                <input type="text" id="adm-donante-nombre" placeholder="Ej: Rodrigo / Tu Negocio" style="width:100%; padding:8px; background:#000; color:#fff; border:1px solid #444; border-radius:6px;">
+            </div>
+            <div>
+                <label style="font-size: 0.75rem; color: #aaa;">Link Red Social (IG, TikTok, WA):</label>
+                <input type="text" id="adm-donante-red" placeholder="https://instagram.com/tu_usuario" style="width:100%; padding:8px; background:#000; color:#fff; border:1px solid #444; border-radius:6px;">
+            </div>
+            <div>
+                <label style="font-size: 0.75rem; color: #aaa;">Monto en Pesos ($ ARS):</label>
+                <input type="text" id="adm-donante-monto" placeholder="Ej: $5.000 ARS" style="width:100%; padding:8px; background:#000; color:#fff; border:1px solid #444; border-radius:6px;">
+            </div>
+            <div>
+                <label style="font-size: 0.75rem; color: #aaa;">N° de Clic Ganador Exacto:</label>
+                <input type="number" id="adm-clic-ganador" placeholder="Ej: 500" style="width:100%; padding:8px; background:#000; color:#fff; border:1px solid #444; border-radius:6px;">
+            </div>
+            <div>
+                <label style="font-size: 0.75rem; color: #aaa;">Código de Reclamo Único:</label>
+                <input type="text" id="adm-codigo-premio" placeholder="Ej: SANTUA-500" style="width:100%; padding:8px; background:#000; color:#fff; border:1px solid #444; border-radius:6px;">
+            </div>
+        </div>
+        <button onclick="guardarDonacionAdmin()" style="margin-top: 12px; background: #00ff66; color: #000; font-weight: 900; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; width: 100%;">
+            💾 GUARDAR EN EL MURO
+        </button>
+    </div>
+
+    <!-- Lista de control en Admin -->
+    <div style="margin-top: 15px;">
+        <h4 style="font-size: 0.9rem; color: #4facfe;">📋 Donantes Registrados:</h4>
+        <div id="adm-lista-muro" style="display: flex; flex-direction: column; gap: 8px;">
+            <small style="color: #666;">Cargando...</small>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function guardarDonacionAdmin() {
+        const donanteNombre = document.getElementById('adm-donante-nombre').value.trim();
+        const donanteRed = document.getElementById('adm-donante-red').value.trim();
+        const montoPesos = document.getElementById('adm-donante-monto').value.trim();
+        const numeroGanador = document.getElementById('adm-clic-ganador').value.trim();
+        const codigoPremio = document.getElementById('adm-codigo-premio').value.trim();
+
+        if (!numeroGanador || !codigoPremio || !donanteNombre) {
+            alert("⚠️ Completá el Donante, el Clic Ganador y el Código.");
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/admin/configurar-premio', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ donanteNombre, donanteRed, montoPesos, numeroGanador, codigoPremio })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert("✅ ¡Guardado con éxito en el muro!");
+                document.getElementById('adm-donante-nombre').value = '';
+                document.getElementById('adm-donante-red').value = '';
+                document.getElementById('adm-donante-monto').value = '';
+                document.getElementById('adm-clic-ganador').value = '';
+                document.getElementById('adm-codigo-premio').value = '';
+                cargarMuroAdmin();
+            } else {
+                alert("❌ " + (data.message || "Error al guardar"));
+            }
+        } catch (e) {
+            alert("❌ Error de red.");
+        }
+    }
+
+    async function cargarMuroAdmin() {
+        try {
+            const res = await fetch('/api/juego/datos');
+            const data = await res.json();
+            const cont = document.getElementById('adm-lista-muro');
+            if (!data.muroDonantes || data.muroDonantes.length === 0) {
+                cont.innerHTML = `<small style="color:#666;">No hay donantes cargados.</small>`;
+                return;
+            }
+            cont.innerHTML = data.muroDonantes.map(p => `
+                <div style="background: #000; padding: 10px 14px; border-radius: 8px; border-left: 3px solid ${p.reclamado ? '#555' : '#ff007f'}; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="color: #fff;">${p.donanteNombre}</strong> — <span style="color: #00f2fe;">${p.montoPesos || 'Sin monto'}</span>
+                        <div style="font-size: 0.78rem; color: #aaa;">
+                            🎯 Clic Objetivo: #${p.numeroGanador.toLocaleString()} | 🎁 Código: <code>${p.codigoPremio}</code> | <strong>${p.reclamado ? 'RECLAMADO' : 'ACTIVO'}</strong>
+                        </div>
+                    </div>
+                    <button onclick="eliminarPremioAdmin('${p._id}')" style="background: #ff0055; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.75rem;">Borrar</button>
+                </div>
+            `).join('');
+        } catch (e) {}
+    }
+
+    async function eliminarPremioAdmin(id) {
+        if (!confirm("¿Borrar este elemento del muro?")) return;
+        await fetch('/api/admin/eliminar-premio/' + id, { method: 'DELETE' });
+        cargarMuroAdmin();
+    }
+
+    cargarMuroAdmin();
+</script>
+
     <div class="stat-box" style="margin-bottom: 25px; text-align: left; background: rgba(0,0,0,0.8); border: 1px solid var(--accent); padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
     <span class="stat-label" style="color: var(--accent); font-weight: bold; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px;">
         <i class="fas fa-ticket-alt"></i> Generador de Códigos de Activación (Vouchers)
@@ -1231,6 +1358,37 @@ async function guardarAnunciosEnNube(anuncios) {
         console.error("Error al guardar en la nube", e);
     }
 }
+
+
+    async function reiniciarSeccion(tipo) {
+        let mensajeConfirm = "";
+        let endpoint = "";
+
+        if (tipo === 'global') {
+            mensajeConfirm = "¿Estás seguro de poner el contador global comunitario en 0?";
+            endpoint = "/api/admin/reiniciar-global";
+        } else if (tipo === 'usuarios') {
+            mensajeConfirm = "¿Estás seguro de poner en 0 los clics de todos los usuarios en el ranking?";
+            endpoint = "/api/admin/reiniciar-usuarios";
+        } else if (tipo === 'ganadores') {
+            mensajeConfirm = "¿Estás seguro de vaciar el historial completo de ganadores?";
+            endpoint = "/api/admin/reiniciar-ganadores";
+        }
+
+        if (!confirm(mensajeConfirm)) return;
+
+        try {
+            const res = await fetch(endpoint, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                alert("✅ " + data.message);
+            } else {
+                alert("❌ Error al procesar la solicitud.");
+            }
+        } catch (e) {
+            alert("❌ Error de red.");
+        }
+    }
 
 </script>
 </body>

@@ -1718,6 +1718,141 @@ app.post('/api/chat/enviar', async (req, res) => {
     } catch(e) { res.status(500).json({ success: false }); }
 });
 
+
+// =========================================
+// RUTAS DE ADMIN: REINICIOS INDEPENDIENTES
+// =========================================
+
+// 1. Reiniciar SOLO el contador global
+app.post('/api/admin/reiniciar-global', async (req, res) => {
+    try {
+        await GlobalStat.findOneAndUpdate(
+            { nombre: "global_clicks" },
+            { contadorGlobal: 0 },
+            { upsert: true }
+        );
+        console.log("🔄 ADMIN: Contador global reiniciado a 0.");
+        res.json({ success: true, message: "Contador global puesto en 0 con éxito." });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 2. Reiniciar SOLO el ranking de clics de los usuarios
+app.post('/api/admin/reiniciar-usuarios', async (req, res) => {
+    try {
+        await ClickUser.updateMany({}, { totalClicks: 0 });
+        console.log("🔄 ADMIN: Clics de todos los usuarios reiniciados a 0.");
+        res.json({ success: true, message: "Ranking de usuarios puesto en 0 con éxito." });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 3. Reiniciar SOLO el historial de ganadores
+app.post('/api/admin/reiniciar-ganadores', async (req, res) => {
+    try {
+        await Ganador.deleteMany({});
+        console.log("🔄 ADMIN: Historial de ganadores borrado.");
+        res.json({ success: true, message: "Historial de ganadores limpiado con éxito." });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+
+// Tabla de premios ganadores y donaciones configurables por el Admin
+const premioConfigSchema = new mongoose.Schema({
+    numeroGanador: { type: Number, unique: true, required: true },
+    codigoPremio: { type: String, required: true },
+    donanteNombre: { type: String, default: "Central Santua" },
+    donanteRed: { type: String, default: "" },
+    montoPesos: { type: String, default: "" },
+    reclamado: { type: Boolean, default: false },
+    fechaCreacion: { type: Date, default: Date.now }
+});
+const PremioConfig = mongoose.models.PremioConfig || mongoose.model('PremioConfig', premioConfigSchema);
+
+// Ruta para obtener los datos del juego incluyendo el Muro de Donantes
+app.get('/api/juego/datos', async (req, res) => {
+    try {
+        const hace30Segundos = new Date(Date.now() - 30000);
+        await OnlineUser.deleteMany({ ultimoAcceso: { $lt: hace30Segundos } });
+        const onlineCount = await OnlineUser.countDocuments();
+
+        const statGlobal = await GlobalStat.findOne({ nombre: "global_clicks" });
+        const contadorGlobal = statGlobal ? statGlobal.contadorGlobal : 0;
+
+        const ranking = await ClickUser.find({})
+            .sort({ totalClicks: -1 })
+            .limit(30)
+            .select('username foto redSocial totalClicks email');
+
+        const ultimosGanadores = await Ganador.find({})
+            .sort({ fecha: -1 })
+            .limit(10);
+
+        // Traemos todos los premios y donaciones ordenados por el número de clic
+        const muroDonantes = await PremioConfig.find({}).sort({ numeroGanador: 1 });
+
+        let miPerfil = null;
+        if (req.isAuthenticated() || (req.session && req.session.user)) {
+            const email = req.user ? req.user.email : req.session.user.email;
+            miPerfil = await ClickUser.findOne({ email });
+        }
+
+        res.json({
+            success: true,
+            contadorGlobal,
+            onlineCount: onlineCount > 0 ? onlineCount : 1,
+            ranking,
+            ultimosGanadores,
+            muroDonantes,
+            miPerfil
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Ruta de Admin para guardar o actualizar un premio/donación
+app.post('/api/admin/configurar-premio', async (req, res) => {
+    try {
+        const { numeroGanador, codigoPremio, donanteNombre, donanteRed, montoPesos } = req.body;
+        
+        if (!numeroGanador || !codigoPremio) {
+            return res.status(400).json({ success: false, message: "Número de clic y código son obligatorios." });
+        }
+
+        await PremioConfig.findOneAndUpdate(
+            { numeroGanador: Number(numeroGanador) },
+            {
+                numeroGanador: Number(numeroGanador),
+                codigoPremio: codigoPremio.trim().toUpperCase(),
+                donanteNombre: donanteNombre ? donanteNombre.trim() : "Central Santua",
+                donanteRed: donanteRed ? donanteRed.trim() : "",
+                montoPesos: montoPesos ? montoPesos.trim() : "",
+                reclamado: false
+            },
+            { upsert: true, new: true }
+        );
+
+        res.json({ success: true, message: `Premio configurado en el clic #${numeroGanador}` });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Ruta de Admin para eliminar un premio del muro
+app.delete('/api/admin/eliminar-premio/:id', async (req, res) => {
+    try {
+        await PremioConfig.findByIdAndDelete(req.params.id);
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 SERVIDOR CENTRAL SANTUA ACTIVO EN PUERTO ${PORT}`);
