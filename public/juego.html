@@ -476,11 +476,9 @@
             return;
         }
 
-        // VALIDACIÓN DE PERFIL OBLIGATORIO: Frena el clic si no eligió su apodo
         const inputUsername = document.getElementById('modal-username').value.trim();
         if (!inputUsername || inputUsername === "" || inputUsername === "Usuario") {
-            alert("⚠️ ¡Atención! Debes configurar tu Nombre de Perfil tocando el botón azul de arriba a la derecha ('⚙️ Configurar Mi Perfil') antes de poder jugar.");
-            document.getElementById('modal-perfil').style.display = 'flex';
+            mostrarAlertaPro("⚠️ ¡Atención! Debes configurar tu Nombre de Perfil tocando el botón de arriba ('⚙️ Configurar Mi Perfil') antes de poder jugar.");
             return;
         }
 
@@ -632,6 +630,20 @@
         cargarDatosJuego();
         cargarChat();
     }, 4000);
+
+    function mostrarAlertaPro(texto) {
+        document.getElementById('alerta-pro-texto').textContent = texto;
+        document.getElementById('modal-alerta-pro').style.display = 'flex';
+    }
+
+    function cerrarAlertaPro() {
+        document.getElementById('modal-alerta-pro').style.display = 'none';
+    }
+
+    function cerrarAlertaProYAbrirPerfil() {
+        document.getElementById('modal-alerta-pro').style.display = 'none';
+        document.getElementById('modal-perfil').style.display = 'flex';
+    }
 </script>
 
 
