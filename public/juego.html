@@ -968,7 +968,7 @@ async function cargarPremiosEnModal() {
         <div class="modal-premios-header">
             <span class="badge-neon">🎁 MURO OFICIAL DE PREMIOS</span>
             <h2>PRÓXIMOS CLICS GANADORES</h2>
-            <p>¡Llegá al número exacto y llevate el premio al instante!</p>
+            <p>¡Cualquier persona puede ganar! Llegá al clic exacto asignado y llevate el premio al instante. El código de reclamo se te entregará de forma segura al completarlo.</p>
         </div>
 
         <!-- Contenedor dinámico donde se cargarán los premios de la base de datos -->
@@ -984,6 +984,72 @@ async function cargarPremiosEnModal() {
     </div>
 </div>
 
+<script>
+// 🌟 Función actualizada para renderizar las tarjetas de premios sin mostrar el código secreto
+async function cargarPremiosEnModal() {
+    const contenedor = document.getElementById('listaPremiosModal');
+    contenedor.innerHTML = '<div class="premio-loading" style="text-align:center; color:#8b949e; padding:20px;">Sincronizando muro de premios...</div>';
+
+    try {
+        const res = await fetch('/api/juego/datos');
+        const data = await res.json();
+
+        if (data.success && data.muroDonantes && data.muroDonantes.length > 0) {
+            contenedor.innerHTML = ''; // Limpiamos
+
+            data.muroDonantes.forEach(premio => {
+                const claseReclamado = premio.reclamado ? 'reclamado' : '';
+                const textoEstado = premio.reclamado ? '<span class="estado-reclamado">RECLAMADO</span>' : `<span class="premio-monto">${premio.montoPesos ? '$' + premio.montoPesos : '¡ACTIVO!'}</span>`;
+
+                // Procesamiento del botón de red social con ícono oficial
+                let htmlBotonRed = '';
+                if (premio.donanteRed && premio.donanteRed.trim() !== '') {
+                    let u = premio.donanteRed.toLowerCase();
+                    let icono = 'fa-link';
+                    let color = '#00f0ff';
+                    let textoRed = 'Red Social';
+                    let linkFinal = premio.donanteRed.startsWith('http') ? premio.donanteRed : 'https://' + premio.donanteRed;
+
+                    if(u.includes('instagram.com')) { icono = 'fa-instagram'; color = '#e1306c'; textoRed = 'Instagram'; }
+                    else if(u.includes('tiktok.com')) { icono = 'fa-tiktok'; color = '#ff0050'; textoRed = 'TikTok'; }
+                    else if(u.includes('facebook.com') || u.includes('fb.com')) { icono = 'fa-facebook'; color = '#1877f2'; textoRed = 'Facebook'; }
+                    else if(u.includes('wa.me') || u.includes('whatsapp')) { icono = 'fa-whatsapp'; color = '#25d366'; textoRed = 'WhatsApp'; }
+                    else if(u.includes('twitter.com') || u.includes('x.com')) { icono = 'fa-twitter'; color = '#1da1f2'; textoRed = 'X'; }
+
+                    htmlBotonRed = `
+                        <a href="${linkFinal}" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; text-decoration: none; background: rgba(255,255,255,0.06); color: ${color}; border: 1px solid ${color}; margin-top: 5px;">
+                            <i class="fab ${icono}"></i> ${premio.donanteNombre} (${textoRed})
+                        </a>
+                    `;
+                } else {
+                    htmlBotonRed = `<span style="font-size: 11px; color: #94a3b8;">Patrocina: <strong>${premio.donanteNombre}</strong></span>`;
+                }
+
+                const tarjeta = `
+                    <div class="tarjeta-premio-item ${claseReclamado}">
+                        <div class="premio-info-left">
+                            <span class="click-badge">🎯 Clic Objetivo N° ${premio.numeroGanador.toLocaleString()}</span>
+                            <div style="margin-top: 4px;">
+                                ${htmlBotonRed}
+                            </div>
+                        </div>
+                        <div class="premio-info-right">
+                            ${textoEstado}
+                        </div>
+                    </div>
+                `;
+                contenedor.innerHTML += tarjeta;
+            });
+        } else {
+            contenedor.innerHTML = '<div style="text-align:center; color:#8b949e; padding:30px;">No hay premios configurados en este momento. ¡Volvé pronto!</div>';
+        }
+    } catch (e) {
+        console.error("Error al cargar premios:", e);
+        contenedor.innerHTML = '<div style="text-align:center; color:#da3633; padding:20px;">Error al cargar los premios. Intentá nuevamente.</div>';
+    }
+}
+</script>
+
 <style>
 /* 🌟 ESTILOS PROFESIONALES, LUCES NEÓN Y ADAPTABILIDAD MÓVIL PERFECTA */
 .modal-premios-overlay {
@@ -998,7 +1064,7 @@ async function cargarPremiosEnModal() {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 10px; /* Margen seguro para celulares */
+    padding: 10px;
     box-sizing: border-box;
     animation: fadeInModal 0.3s ease-in-out;
 }
@@ -1010,7 +1076,7 @@ async function cargarPremiosEnModal() {
     width: 100%;
     max-width: 550px;
     border-radius: 16px;
-    padding: 18px; /* Padding optimizado para pantallas chicas */
+    padding: 18px;
     color: #fff;
     position: relative;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -1040,7 +1106,7 @@ async function cargarPremiosEnModal() {
 .modal-premios-header {
     text-align: center;
     margin-bottom: 15px;
-    padding-right: 20px; /* Evita que choque con la X de cerrar */
+    padding-right: 20px;
 }
 
 .badge-neon {
@@ -1064,8 +1130,9 @@ async function cargarPremiosEnModal() {
 
 .modal-premios-header p {
     color: #94a3b8;
-    font-size: 12px;
+    font-size: 11.5px;
     margin: 0;
+    line-height: 1.4;
 }
 
 .modal-premios-grid {
@@ -1080,7 +1147,6 @@ async function cargarPremiosEnModal() {
     box-sizing: border-box;
 }
 
-/* Tarjeta individual adaptada para celulares (Evita desbordes) */
 .tarjeta-premio-item {
     background: #161b22;
     border: 1px solid #30363d;
@@ -1115,16 +1181,6 @@ async function cargarPremiosEnModal() {
     font-size: 11px;
     font-weight: bold;
     display: inline-block;
-    margin-bottom: 4px;
-}
-
-.premio-info-left h4 {
-    margin: 2px 0 6px 0;
-    font-size: 14px;
-    color: #f0f6fc;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .premio-info-right {
