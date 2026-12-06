@@ -515,7 +515,7 @@
             document.getElementById('modal-reloj-bloqueado').style.display = 'flex';
             return;
         }
-        
+
         // 🛑 BLOQUEO AUTOMÁTICO: SI HAY MENOS DE 5 ONLINE, SE ABRE EL MODAL Y SE FRENA TODO
         if (onlineActualGlobal < 5) {
             const textoWs = encodeURIComponent(`¡Ey! Venite a jugar al Clickmania en Central Santua y ayúdame a destrabar los premios. Entrá acá: ${window.location.href}`);
@@ -673,6 +673,11 @@
         cargarChat();
     }, 4000);
 
+    // 🎁 Llamá a esta función cuando cargue la página del juego para mostrar el modal de entrada:
+    window.addEventListener('DOMContentLoaded', () => {
+        abrirModalPremios();
+    });
+
     function mostrarAlertaPro(texto) {
         document.getElementById('alerta-pro-texto').textContent = texto;
         document.getElementById('modal-alerta-pro').style.display = 'flex';
@@ -767,6 +772,59 @@ setInterval(actualizarDisplayReloj, 1000);
 function cerrarModalRelojBloqueado() {
         document.getElementById('modal-reloj-bloqueado').style.display = 'none';
     }
+
+    // 🎁 Funciones para el Modal de Premios
+function abrirModalPremios() {
+    const modal = document.getElementById('modalPremios');
+    modal.style.display = 'flex';
+    cargarPremiosEnModal();
+}
+
+function cerrarModalPremios() {
+    document.getElementById('modalPremios').style.display = 'none';
+}
+
+async function cargarPremiosEnModal() {
+    const contenedor = document.getElementById('listaPremiosModal');
+    contenedor.innerHTML = '<div class="premio-loading" style="text-align:center; color:#8b949e; padding:20px;">Sincronizando muro de premios...</div>';
+
+    try {
+        // Consultamos tu ruta existente del juego que ya trae el muroDonantes
+        const res = await fetch('/api/juego/datos');
+        const data = await res.json();
+
+        if (data.success && data.muroDonantes && data.muroDonantes.length > 0) {
+            contenedor.innerHTML = ''; // Limpiamos
+
+            data.muroDonantes.forEach(premio => {
+                const claseReclamado = premio.reclamado ? 'reclamado' : '';
+                const textoEstado = premio.reclamado ? '<span class="estado-reclamado">RECLAMADO</span>' : `<span class="premio-monto">${premio.montoPesos ? '$' + premio.montoPesos : '¡PREMIO!'}</span>`;
+
+                const tarjeta = `
+                    <div class="tarjeta-premio-item ${claseReclamado}">
+                        <div class="premio-info-left">
+                            <span class="click-badge">🎯 Clic N° ${premio.numeroGanador.toLocaleString()}</span>
+                            <h4>${premio.codigoPremio}</h4>
+                            <small>Patrocina: <strong>${premio.donanteNombre}</strong> ${premio.donanteRed ? '• ' + premio.donanteRed : ''}</small>
+                        </div>
+                        <div class="premio-info-right">
+                            ${textoEstado}
+                        </div>
+                    </div>
+                `;
+                contenedor.innerHTML += tarjeta;
+            });
+        } else {
+            contenedor.innerHTML = '<div style="text-align:center; color:#8b949e; padding:30px;">No hay premios configurados en este momento. ¡Volvé pronto!</div>';
+        }
+    } catch (e) {
+        console.error("Error al cargar premios:", e);
+        contenedor.innerHTML = '<div style="text-align:center; color:#da3633; padding:20px;">Error al cargar los premios. Intentá nuevamente.</div>';
+    }
+}
+
+
+
 </script>
 
 
@@ -896,6 +954,216 @@ function cerrarModalRelojBloqueado() {
         </div>
     </div>
 </div>
+
+
+<!-- ========================================= -->
+<!-- MODAL PROFESIONAL DE PREMIOS Y CLICS GANADORES -->
+<!-- ========================================= -->
+<div id="modalPremios" class="modal-premios-overlay" style="display: none;">
+    <div class="modal-premios-container">
+        <!-- Botón de cierre -->
+        <button onclick="cerrarModalPremios()" class="modal-btn-cerrar">&times;</button>
+        
+        <!-- Encabezado llamativo -->
+        <div class="modal-premios-header">
+            <span class="badge-neon">🎁 MURO OFICIAL DE PREMIOS</span>
+            <h2>PRÓXIMOS CLICS GANADORES</h2>
+            <p>¡Llegá al número exacto y llevate el premio al instante!</p>
+        </div>
+
+        <!-- Contenedor dinámico donde se cargarán los premios de la base de datos -->
+        <div id="listaPremiosModal" class="modal-premios-grid">
+            <!-- Se llena automáticamente con JavaScript -->
+            <div class="premio-loading">Cargando premios disponibles...</div>
+        </div>
+
+        <!-- Pie del modal -->
+        <div class="modal-premios-footer">
+            <button onclick="cerrarModalPremios()" class="btn-entendido-neon">¡ENTENDIDO, A JUGAR!</button>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 🌟 ESTILOS PROFESIONALES Y LUCES NEÓN */
+.modal-premios-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(5, 5, 10, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 99999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+    animation: fadeInModal 0.3s ease-in-out;
+}
+
+.modal-premios-container {
+    background: #0f111a;
+    border: 2px solid #00f0ff;
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.4), inset 0 0 15px rgba(0, 240, 255, 0.1);
+    width: 100%;
+    max-width: 600px;
+    border-radius: 16px;
+    padding: 25px;
+    color: #fff;
+    position: relative;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-btn-cerrar {
+    position: absolute;
+    top: 15px; right: 20px;
+    background: transparent;
+    border: none;
+    color: #00f0ff;
+    font-size: 32px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.modal-btn-cerrar:hover {
+    transform: scale(1.2);
+    color: #fff;
+}
+
+.modal-premios-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.badge-neon {
+    background: rgba(0, 240, 255, 0.15);
+    color: #00f0ff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+}
+
+.modal-premios-header h2 {
+    margin: 12px 0 5px 0;
+    font-size: 22px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(255,255,255,0.3);
+}
+
+.modal-premios-header p {
+    color: #94a3b8;
+    font-size: 13px;
+    margin: 0;
+}
+
+.modal-premios-grid {
+    overflow-y: auto;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 5px;
+    margin-bottom: 20px;
+}
+
+/* Tarjeta individual de cada premio con luces sutiles */
+.tarjeta-premio-item {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-left: 4px solid #00f0ff;
+    padding: 14px 18px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s ease;
+}
+
+.tarjeta-premio-item:hover {
+    border-color: #00f0ff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    transform: translateY(-2px);
+}
+
+.tarjeta-premio-item.reclamado {
+    border-left-color: #6e7681;
+    opacity: 0.6;
+}
+
+.premio-info-left .click-badge {
+    background: #21262d;
+    color: #00f0ff;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    display: inline-block;
+    margin-bottom: 5px;
+}
+
+.premio-info-left h4 {
+    margin: 0;
+    font-size: 16px;
+    color: #f0f6fc;
+}
+
+.premio-info-left small {
+    color: #8b949e;
+    font-size: 12px;
+}
+
+.premio-info-right {
+    text-align: right;
+}
+
+.premio-monto {
+    font-size: 18px;
+    font-weight: bold;
+    color: #3fb950;
+    text-shadow: 0 0 8px rgba(63, 185, 80, 0.3);
+}
+
+.estado-reclamado {
+    background: #da3633;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.modal-premios-footer {
+    text-align: center;
+}
+
+.btn-entendido-neon {
+    background: linear-gradient(135deg, #00f0ff, #0077ff);
+    color: #000;
+    border: none;
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+    transition: all 0.2s;
+}
+
+.btn-entendido-neon:hover {
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.7);
+    transform: scale(1.02);
+}
+
+@keyframes fadeInModal {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1.00); }
+}
+</style>
 
 </body>
 </html>
