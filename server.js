@@ -1573,9 +1573,16 @@ app.post('/api/juego/clic', async (req, res) => {
     }
 });
 
-// Ruta para obtener datos del juego (Ranking, Global, Ganadores recientes)
+/// Ruta para obtener datos del juego (Ranking, Global, Ganadores recientes y Online Real)
 app.get('/api/juego/datos', async (req, res) => {
     try {
+        // 1. Limpiamos usuarios inactivos de más de 30 segundos en la nube
+        const hace30Segundos = new Date(Date.now() - 30000);
+        await OnlineUser.deleteMany({ ultimoAcceso: { $lt: hace30Segundos } });
+
+        // 2. Contamos cuántos dispositivos únicos están online actualmente
+        const onlineCount = await OnlineUser.countDocuments();
+
         const statGlobal = await GlobalStat.findOne({ nombre: "global_clicks" });
         const contadorGlobal = statGlobal ? statGlobal.contadorGlobal : 0;
 
@@ -1597,6 +1604,7 @@ app.get('/api/juego/datos', async (req, res) => {
         res.json({
             success: true,
             contadorGlobal,
+            onlineCount: onlineCount > 0 ? onlineCount : 1, // <--- ¡AQUÍ ESTaba el faltante!
             ranking,
             ultimosGanadores,
             miPerfil
