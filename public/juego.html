@@ -510,12 +510,12 @@
             return;
         }
 
-        // ⏰ 1. BLOQUEO POR RELOJ PROGRAMADO (Si el horario programado aún no se cumplió)
+        // ⏰ 1. BLOQUEO POR RELOJ PROGRAMADO (Reemplazamos el alert feo por el modal pro)
         if (tiempoObjetivoGlobal && tiempoObjetivoGlobal > Date.now()) {
-            alert("⏳ El juego está bloqueado hasta que finalice la cuenta regresiva del horario programado.");
+            document.getElementById('modal-reloj-bloqueado').style.display = 'flex';
             return;
         }
-
+        
         // 🛑 BLOQUEO AUTOMÁTICO: SI HAY MENOS DE 5 ONLINE, SE ABRE EL MODAL Y SE FRENA TODO
         if (onlineActualGlobal < 5) {
             const textoWs = encodeURIComponent(`¡Ey! Venite a jugar al Clickmania en Central Santua y ayúdame a destrabar los premios. Entrá acá: ${window.location.href}`);
@@ -763,6 +763,10 @@ function actualizarDisplayReloj() {
 // if (data.tiempoProximoJuego) { gestionarReloj(data.tiempoProximoJuego); } else { gestionarReloj(null); }
 
 setInterval(actualizarDisplayReloj, 1000);
+
+function cerrarModalRelojBloqueado() {
+        document.getElementById('modal-reloj-bloqueado').style.display = 'none';
+    }
 </script>
 
 
@@ -865,6 +869,29 @@ setInterval(actualizarDisplayReloj, 1000);
             
             <button onclick="cerrarModalFaltanJugadores()" style="background: transparent; border: none; color: #888; font-size: 0.78rem; cursor: pointer; padding: 5px; text-decoration: underline; margin-top: 5px;">
                 Cerrar y esperar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: JUEGO BLOQUEADO POR RELOJ -->
+<div id="modal-reloj-bloqueado" class="modal" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2500; backdrop-filter: blur(5px);">
+    <div style="background: linear-gradient(135deg, #160d26 0%, #0d131f 100%); border: 2px solid #a855f7; padding: 25px; border-radius: 18px; width: 100%; max-width: 390px; text-align: center; box-shadow: 0 0 40px rgba(168, 85, 247, 0.4); position: relative; box-sizing: border-box;">
+        
+        <!-- Icono principal de reloj -->
+        <div style="width: 65px; height: 65px; background: rgba(168, 85, 247, 0.15); border: 2px solid rgba(168, 85, 247, 0.5); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto; color: #a855f7; font-size: 1.6rem;">
+            <i class="fas fa-clock"></i>
+        </div>
+
+        <h3 style="margin: 0 0 8px 0; color: #a855f7; font-size: 1.25rem; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">¡Próxima Ronda en Proceso!</h3>
+        
+        <p style="font-size: 0.88rem; color: #ccc; margin: 0 0 18px 0; line-height: 1.5; text-align: center;">
+            El juego se encuentra temporalmente bloqueado hasta que finalice la cuenta regresiva del horario programado. ¡Prepará tus dedos!
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="cerrarModalRelojBloqueado()" style="background: linear-gradient(135deg, #a855f7 0%, #4facfe 100%); color: #fff; font-weight: 900; border: none; padding: 13px; border-radius: 10px; cursor: pointer; width: 100%; text-transform: uppercase; font-size: 0.9rem; box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);">
+                Entendido, esperar apertura
             </button>
         </div>
     </div>
