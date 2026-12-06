@@ -944,35 +944,88 @@ async function cargarPremiosEnModal() {
 </div>
 
 <!-- ========================================= -->
-<!-- MODAL DE PARTICIPACIÓN Y PATROCINIOS (ADAPTABILIDAD MÓVIL) -->
+<!-- MODAL PRINCIPAL: PATROCINIOS Y OBJETIVOS -->
 <!-- ========================================= -->
 <div id="modalPremios" class="modal-premios-overlay" style="display: none;">
     <div class="modal-premios-container">
         <!-- Botón de cierre -->
         <button onclick="cerrarModalPremios()" class="modal-btn-cerrar">&times;</button>
         
-        <!-- Encabezado con la aclaración de premios activos -->
+        <!-- Encabezado corporativo profesional -->
         <div class="modal-premios-header">
-            <span class="badge-neon">🛡️ SECCIÓN DE PATROCINIOS COMUNITARIOS</span>
+            <span class="badge-neon">🛡️ CENTRAL SANTUA • PANEL OFICIAL DE PATROCINIOS</span>
             <h2>OBJETIVOS DE PARTICIPACIÓN Y PREMIOS ACTIVOS</h2>
-            <p>Cada cartel disponible indica que el premio está activo: ¡quien alcance el clic ganador exacto programado se lleva el premio al instante!</p>
+            <p>Cada objetivo listado se encuentra <strong>activo</strong>. El sistema valida de forma automática e imborrable al usuario que ejecute el <strong>clic ganador exacto</strong> asignado en la red, adjudicándose el reconocimiento al instante.</p>
         </div>
 
-        <!-- Contenedor dinámico donde se cargan los datos de la base de datos -->
+        <!-- Contenedor dinámico de premios -->
         <div id="listaPremiosModal" class="modal-premios-grid">
-            <!-- Se llena automáticamente con JavaScript -->
-            <div class="premio-loading">Sincronizando registros comunitarios...</div>
+            <div class="premio-loading">Sincronizando registros comunitarios en tiempo real...</div>
+        </div>
+
+        <!-- Sección de Términos, Condiciones y Aceptación Obligatoria -->
+        <div style="background: rgba(0,0,0,0.4); border: 1px solid #30363d; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; text-align: left;">
+            <div style="display: flex; align-items: flex-start; gap: 8px;">
+                <input type="checkbox" id="check-terminos" style="width: 16px; height: 16px; margin-top: 2px; accent-color: #00f0ff; cursor: pointer;">
+                <label for="check-terminos" style="font-size: 11.5px; color: #cbd5e1; line-height: 1.35; cursor: pointer;">
+                    He leído y acepto los <a href="javascript:void(0);" onclick="abrirModalTerminos()" style="color: #00f0ff; text-decoration: underline; font-weight: bold;">Términos, Condiciones y Bases de Participación</a> oficiales de Central Santua.
+                </label>
+            </div>
         </div>
 
         <!-- Pie del modal -->
         <div class="modal-premios-footer">
-            <button onclick="cerrarModalPremios()" class="btn-entendido-neon">¡ENTENDIDO, A JUGAR!</button>
+            <button onclick="validarYContinuarJuego()" class="btn-entendido-neon">¡ENTENDIDO, CONTINUAR JUEGO!</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================= -->
+<!-- MODAL SECUNDARIO: TÉRMINOS Y CONDICIONES -->
+<!-- ========================================= -->
+<div id="modalTerminosLegales" class="modal-premios-overlay" style="display: none; z-index: 100000;">
+    <div class="modal-premios-container" style="border-color: #a855f7; box-shadow: 0 0 30px rgba(168, 85, 247, 0.3);">
+        <!-- Botón de cierre -->
+        <button onclick="cerrarModalTerminos()" class="modal-btn-cerrar" style="color: #a855f7;">&times;</button>
+        
+        <div class="modal-premios-header">
+            <span class="badge-neon" style="background: rgba(168, 85, 247, 0.15); color: #a855f7; border-color: rgba(168, 85, 247, 0.4);">📜 MARCO LEGAL Y REGLAMENTARIO</span>
+            <h2 style="color: #fff;">TÉRMINOS Y CONDICIONES DE USO</h2>
+        </div>
+
+        <div style="overflow-y: auto; max-height: 50vh; text-align: left; font-size: 11.5px; color: #94a3b8; line-height: 1.5; padding-right: 5px; display: flex; flexDirection: column; gap: 10px;">
+            <p><strong style="color: #fff;">1. Ámbito de Aplicación:</strong> La presente reglamentación rige la dinámica de participación en el contador comunitario interactivo operado por Central Santua a través del dominio oficial.</p>
+            <p><strong style="color: #fff;">2. Mecánica de Adjudicación:</strong> Los premios y reconocimientos patrocinados se encuentran vinculados a un número de conteo global atómico exacto (Clic Objetivo). El software registra de forma inequívoca el impacto del evento en la base de datos centralizada.</p>
+            <p><strong style="color: #fff;">3. Validación de Identidad:</strong> Para efectivizar el reclamo de un objetivo alcanzado, el usuario deberá poseer una cuenta autenticada y los datos de perfil configurados de manera fidedigna, evitando cuentas automatizadas o bots.</p>
+            <p><strong style="color: #fff;">4. Seguridad y Confidencialidad:</strong> Los códigos alfanuméricos de validación son personales e intransferibles. Central Santua no se hace responsable por la divulgación indebida de los mismos por parte del participante.</p>
+            <p><strong style="color: #fff;">5. Modificaciones:</strong> La administración se reserva el derecho de modificar los parámetros del sistema en caso de contingencias técnicas o intentos de vulneración de seguridad.</p>
+        </div>
+
+        <div class="modal-premios-footer" style="margin-top: 15px;">
+            <button onclick="cerrarModalTerminos()" style="background: linear-gradient(135deg, #a855f7, #6366f1); color: #fff;" class="btn-entendido-neon">VOLVER AL PANEL</button>
         </div>
     </div>
 </div>
 
 <script>
-// 🌟 Función adaptada y limpia para cumplir estrictamente con normativas de seguridad web
+// 🌟 Funciones de control de modales y validación legal
+function abrirModalTerminos() {
+    document.getElementById('modalTerminosLegales').style.display = 'flex';
+}
+
+function cerrarModalTerminos() {
+    document.getElementById('modalTerminosLegales').style.display = 'none';
+}
+
+function validarYContinuarJuego() {
+    const acepta = document.getElementById('check-terminos').checked;
+    if (!acepta) {
+        alert("⚠️ Por favor, debe leer y aceptar los Términos y Condiciones para continuar participando.");
+        return;
+    }
+    cerrarModalPremios();
+}
+
 async function cargarPremiosEnModal() {
     const contenedor = document.getElementById('listaPremiosModal');
     contenedor.innerHTML = '<div class="premio-loading" style="text-align:center; color:#8b949e; padding:20px;">Sincronizando información de patrocinios...</div>';
@@ -988,7 +1041,6 @@ async function cargarPremiosEnModal() {
                 const claseReclamado = premio.reclamado ? 'reclamado' : '';
                 const textoEstado = premio.reclamado ? '<span class="estado-reclamado">VALIDADO</span>' : `<span class="premio-monto">${premio.montoPesos ? '$' + premio.montoPesos : 'DISPONIBLE'}</span>`;
 
-                // Procesamiento del botón de red social con ícono oficial
                 let htmlBotonRed = '';
                 if (premio.donanteRed && premio.donanteRed.trim() !== '') {
                     let u = premio.donanteRed.toLowerCase();
@@ -1092,7 +1144,7 @@ async function cargarPremiosEnModal() {
 
 .modal-premios-header {
     text-align: center;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
     padding-right: 20px;
 }
 
@@ -1110,7 +1162,7 @@ async function cargarPremiosEnModal() {
 
 .modal-premios-header h2 {
     margin: 10px 0 4px 0;
-    font-size: 18px;
+    font-size: 17px;
     letter-spacing: 0.5px;
     text-shadow: 0 0 10px rgba(255,255,255,0.3);
 }
@@ -1129,7 +1181,7 @@ async function cargarPremiosEnModal() {
     flex-direction: column;
     gap: 10px;
     padding-right: 4px;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
     width: 100%;
     box-sizing: border-box;
 }
