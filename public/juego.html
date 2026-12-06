@@ -170,18 +170,18 @@
         </div>
     </div>
 
-    <!-- RELOJ DE PRÓXIMO JUEGO (DISCRETO Y MODERNO) -->
+    <!-- RELOJ DE PRÓXIMO JUEGO (PROFESIONAL Y CON HORA ARGENTINA) -->
 <div id="contenedor-reloj-proximo" class="card" style="display: none; background: linear-gradient(135deg, #160d26 0%, #0d131f 100%); border: 1px solid #a855f7; padding: 12px 15px; margin-bottom: 15px; box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);">
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-        <div style="display: flex; align-items: center; gap: 8px; text-align: left;">
-            <div style="color: #a855f7; font-size: 1.2rem; animation: pulse 1.5s infinite;"><i class="fas fa-hourglass-half"></i></div>
+        <div style="display: flex; align-items: center; gap: 10px; text-align: left;">
+            <div style="color: #a855f7; font-size: 1.3rem;"><i class="fas fa-clock"></i></div>
             <div>
-                <div style="font-size: 0.7rem; color: #a855f7; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;">Próxima Ronda En:</div>
-                <div id="reloj-texto-contador" style="font-size: 1.1rem; font-weight: 900; color: #fff; font-family: monospace; letter-spacing: 1px;">00:00:00</div>
+                <div style="font-size: 0.7rem; color: #a855f7; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;">Apertura Programada: <span id="reloj-hora-exacta" style="color:#fff;">--:-- hs</span></div>
+                <div id="reloj-texto-contador" style="font-size: 1.1rem; font-weight: 900; color: #00f2fe; font-family: monospace; letter-spacing: 1px;">Calculando...</div>
             </div>
         </div>
         <div style="font-size: 0.75rem; color: #aaa; text-align: right; flex-grow: 1;">
-            ⏳ El juego se desbloqueará automáticamente al finalizar la cuenta regresiva.
+            ⏳ Se habilitará de forma automática al cumplirse el horario.
         </div>
     </div>
 </div>
@@ -706,52 +706,53 @@
 
     let tiempoObjetivoGlobal = null;
 
-    // Sincronizar el reloj al cargar los datos del juego
-    // (Agregá esto dentro de tu función cargarDatosJuego() cuando recibe el data.success)
-    // 👉 if (data.tiempoProximoJuego) { gestionarReloj(data.tiempoProximoJuego); }
-
-    function gestionarReloj(isoString) {
-        const contenedorReloj = document.getElementById('contenedor-reloj-proximo');
-        if (!isoString) {
-            contenedorReloj.style.display = 'none';
-            return;
-        }
-
-        tiempoObjetivoGlobal = new Date(isoString).getTime();
-        actualizarDisplayReloj();
+function gestionarReloj(isoString) {
+    const contenedorReloj = document.getElementById('contenedor-reloj-proximo');
+    if (!isoString) {
+        contenedorReloj.style.display = 'none';
+        return;
     }
 
-    function actualizarDisplayReloj() {
-        if (!tiempoObjetivoGlobal) return;
+    tiempoObjetivoGlobal = new Date(isoString).getTime();
+    
+    // Mostramos la hora exacta en formato argentino (HH:mm)
+    const fechaObj = new Date(isoString);
+    const horaFormateada = fechaObj.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
+    document.getElementById('reloj-hora-exacta').textContent = `${horaFormateada} hs`;
 
-        const ahora = Date.now();
-        const diferencia = tiempoObjetivoGlobal - ahora;
+    actualizarDisplayReloj();
+}
 
-        const contenedorReloj = document.getElementById('contenedor-reloj-proximo');
+function actualizarDisplayReloj() {
+    if (!tiempoObjetivoGlobal) return;
 
-        if (diferencia <= 0) {
-            // 🛑 LLEGÓ A CERO: EL RELOJ SE DESAPARECE SOLO Y LIBERA EL JUEGO
-            contenedorReloj.style.display = 'none';
-            tiempoObjetivoGlobal = null;
-            return;
-        }
+    const ahora = Date.now();
+    const diferencia = tiempoObjetivoGlobal - ahora;
+    const contenedorReloj = document.getElementById('contenedor-reloj-proximo');
 
-        // Si todavía falta tiempo, mostramos el reloj sutilmente
-        contenedorReloj.style.display = 'block';
-
-        const horas = Math.floor((diferencia % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const minutos = Math.floor((diferencia % (1000 * 60 * 60)) / (1000 * 60));
-        const segundos = Math.floor((diferencia % (1000 * 60)) / 1000);
-
-        const formatoHoras = String(horas).padStart(2, '0');
-        const formatoMinutos = String(minutos).padStart(2, '0');
-        const formatoSegundos = String(segundos).padStart(2, '0');
-
-        document.getElementById('reloj-texto-contador').textContent = `${formatoHoras}:${formatoMinutos}:${formatoSegundos}`;
+    if (diferencia <= 0) {
+        contenedorReloj.style.display = 'none';
+        tiempoObjetivoGlobal = null;
+        return;
     }
 
-    // Ejecutar el conteo cada 1 segundo exacto
-    setInterval(actualizarDisplayReloj, 1000);
+    contenedorReloj.style.display = 'block';
+
+    const horas = Math.floor((diferencia % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutos = Math.floor((diferencia % (1000 * 60 * 60)) / (1000 * 60));
+    const segundos = Math.floor((diferencia % (1000 * 60)) / 1000);
+
+    const formatoHoras = String(horas).padStart(2, '0');
+    const formatoMinutos = String(minutos).padStart(2, '0');
+    const formatoSegundos = String(segundos).padStart(2, '0');
+
+    document.getElementById('reloj-texto-contador').textContent = `Desbloqueo en: ${formatoHoras}:${formatoMinutos}:${formatoSegundos}`;
+}
+
+// Asegurate que en tu función cargarDatosJuego() esté llamando a esto:
+// if (data.tiempoProximoJuego) { gestionarReloj(data.tiempoProximoJuego); } else { gestionarReloj(null); }
+
+setInterval(actualizarDisplayReloj, 1000);
 </script>
 
 

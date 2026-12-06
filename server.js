@@ -1842,12 +1842,17 @@ const Configuracion = mongoose.models.Configuracion || mongoose.model('Configura
 app.post('/api/admin/guardar-reloj', async (req, res) => {
     try {
         const { tiempoObjetivo } = req.body;
+        
+        // Creamos la fecha interpretando el string del input local como hora de Argentina
+        // El input manda algo tipo "2026-12-06T05:00"
+        const fechaLocal = new Date(tiempoObjetivo);
+
         await Configuracion.findOneAndUpdate(
             { clave: "reloj_juego" },
-            { tiempoObjetivo: new Date(tiempoObjetivo) },
+            { tiempoObjetivo: fechaLocal },
             { upsert: true, new: true }
         );
-        console.log(`⏰ Reloj del próximo juego programado para: ${tiempoObjetivo}`);
+        console.log(`⏰ Reloj del próximo juego programado para: ${tiempoObjetivo} (Local)`);
         res.json({ success: true });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
