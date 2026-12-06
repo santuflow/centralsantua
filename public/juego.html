@@ -396,6 +396,14 @@
                 document.getElementById('contador-global').textContent = data.contadorGlobal.toLocaleString();
                 document.getElementById('online-count').textContent = data.onlineCount || 1;
 
+                // ⏰ AGREGAR ESTAS LÍneas AQUÍ:
+                if (data.tiempoProximoJuego) {
+                    gestionarReloj(data.tiempoProximoJuego);
+                } else {
+                    document.getElementById('contenedor-reloj-proximo').style.display = 'none';
+                }
+
+                
                 if (data.miPerfil) {
                     usuarioLogueadoGlobal = true;
                     document.getElementById('mis-clicks').textContent = data.miPerfil.totalClicks.toLocaleString();
