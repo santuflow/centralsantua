@@ -176,7 +176,7 @@
         <div style="display: flex; align-items: center; gap: 10px; text-align: left;">
             <div style="color: #a855f7; font-size: 1.3rem;"><i class="fas fa-clock"></i></div>
             <div>
-                <div style="font-size: 0.7rem; color: #a855f7; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;">Apertura Programada: <span id="reloj-hora-exacta" style="color:#fff;">--:-- hs</span></div>
+                <div style="font-size: 0.7rem; color: #a855f7; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;">Proximo Juego En: <span id="reloj-hora-exacta" style="color:#fff;">--:-- hs</span></div>
                 <div id="reloj-texto-contador" style="font-size: 1.1rem; font-weight: 900; color: #00f2fe; font-family: monospace; letter-spacing: 1px;">Calculando...</div>
             </div>
         </div>
@@ -507,7 +507,7 @@
         }
 
         // 🛑 BLOQUEO AUTOMÁTICO: SI HAY MENOS DE 5 ONLINE, SE ABRE EL MODAL Y SE FRENA TODO
-        if (onlineActualGlobal < 5) {
+        if (onlineActualGlobal < 2) {
             const textoWs = encodeURIComponent(`¡Ey! Venite a jugar al Clickmania en Central Santua y ayúdame a destrabar los premios. Entrá acá: ${window.location.href}`);
             document.getElementById('btn-compartir-whatsapp').href = `https://wa.me/?text=${textoWs}`;
             document.getElementById('modal-faltan-jugadores').style.display = 'flex';
