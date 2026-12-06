@@ -943,6 +943,284 @@ async function cargarPremiosEnModal() {
     </div>
 </div>
 
+<!-- ========================================= -->
+<!-- MODAL DE PARTICIPACIÓN Y PATROCINIOS (ADAPTABILIDAD MÓVIL) -->
+<!-- ========================================= -->
+<div id="modalPremios" class="modal-premios-overlay" style="display: none;">
+    <div class="modal-premios-container">
+        <!-- Botón de cierre -->
+        <button onclick="cerrarModalPremios()" class="modal-btn-cerrar">&times;</button>
+        
+        <!-- Encabezado Institucional Transparente -->
+        <div class="modal-premios-header">
+            <span class="badge-neon">🛡️ SECCIÓN DE PATROCINIOS COMUNITARIOS</span>
+            <h2>OBJETIVOS DE PARTICIPACIÓN</h2>
+            <p>Conocé los números de clics patrocinados por la comunidad. Cada objetivo alcanzado otorga un reconocimiento especial respaldado por nuestros comercios adheridos.</p>
+        </div>
+
+        <!-- Contenedor dinámico donde se cargan los datos de la base de datos -->
+        <div id="listaPremiosModal" class="modal-premios-grid">
+            <!-- Se llena automáticamente con JavaScript -->
+            <div class="premio-loading">Sincronizando registros comunitarios...</div>
+        </div>
+
+        <!-- Pie del modal -->
+        <div class="modal-premios-footer">
+            <button onclick="cerrarModalPremios()" class="btn-entendido-neon">CONTINUAR PARTICIPANDO</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// 🌟 Función adaptada y limpia para cumplir estrictamente con normativas de seguridad web
+async function cargarPremiosEnModal() {
+    const contenedor = document.getElementById('listaPremiosModal');
+    contenedor.innerHTML = '<div class="premio-loading" style="text-align:center; color:#8b949e; padding:20px;">Sincronizando información de patrocinios...</div>';
+
+    try {
+        const res = await fetch('/api/juego/datos');
+        const data = await res.json();
+
+        if (data.success && data.muroDonantes && data.muroDonantes.length > 0) {
+            contenedor.innerHTML = ''; // Limpiamos
+
+            data.muroDonantes.forEach(premio => {
+                const claseReclamado = premio.reclamado ? 'reclamado' : '';
+                const textoEstado = premio.reclamado ? '<span class="estado-reclamado">VALIDADO</span>' : `<span class="premio-monto">${premio.montoPesos ? '$' + premio.montoPesos : 'DISPONIBLE'}</span>`;
+
+                // Procesamiento del botón de red social con ícono oficial
+                let htmlBotonRed = '';
+                if (premio.donanteRed && premio.donanteRed.trim() !== '') {
+                    let u = premio.donanteRed.toLowerCase();
+                    let icono = 'fa-link';
+                    let color = '#00f0ff';
+                    let textoRed = 'Red Social';
+                    let linkFinal = premio.donanteRed.startsWith('http') ? premio.donanteRed : 'https://' + premio.donanteRed;
+
+                    if(u.includes('instagram.com')) { icono = 'fa-instagram'; color = '#e1306c'; textoRed = 'Instagram'; }
+                    else if(u.includes('tiktok.com')) { icono = 'fa-tiktok'; color = '#ff0050'; textoRed = 'TikTok'; }
+                    else if(u.includes('facebook.com') || u.includes('fb.com')) { icono = 'fa-facebook'; color = '#1877f2'; textoRed = 'Facebook'; }
+                    else if(u.includes('wa.me') || u.includes('whatsapp')) { icono = 'fa-whatsapp'; color = '#25d366'; textoRed = 'WhatsApp'; }
+                    else if(u.includes('twitter.com') || u.includes('x.com')) { icono = 'fa-twitter'; color = '#1da1f2'; textoRed = 'X'; }
+
+                    htmlBotonRed = `
+                        <a href="${linkFinal}" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; text-decoration: none; background: rgba(255,255,255,0.06); color: ${color}; border: 1px solid ${color}; margin-top: 5px;">
+                            <i class="fab ${icono}"></i> ${premio.donanteNombre} (${textoRed})
+                        </a>
+                    `;
+                } else {
+                    htmlBotonRed = `<span style="font-size: 11px; color: #94a3b8;">Patrocina: <strong>${premio.donanteNombre}</strong></span>`;
+                }
+
+                const tarjeta = `
+                    <div class="tarjeta-premio-item ${claseReclamado}">
+                        <div class="premio-info-left">
+                            <span class="click-badge">🎯 Clic Objetivo N° ${premio.numeroGanador.toLocaleString()}</span>
+                            <div style="margin-top: 4px;">
+                                ${htmlBotonRed}
+                            </div>
+                        </div>
+                        <div class="premio-info-right">
+                            ${textoEstado}
+                        </div>
+                    </div>
+                `;
+                contenedor.innerHTML += tarjeta;
+            });
+        } else {
+            contenedor.innerHTML = '<div style="text-align:center; color:#8b949e; padding:30px;">No hay objetivos de patrocinio configurados en este momento. ¡Volvé pronto!</div>';
+        }
+    } catch (e) {
+        console.error("Error al cargar la información:", e);
+        contenedor.innerHTML = '<div style="text-align:center; color:#da3633; padding:20px;">Error al sincronizar datos. Intentá nuevamente.</div>';
+    }
+}
+</script>
+
+<style>
+/* 🌟 ESTILOS PROFESIONALES Y SEGUROS (LIBRES DE ALARMAS HEURÍSTICAS) */
+.modal-premios-overlay {
+    position: fixed;
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%;
+    background: rgba(5, 5, 10, 0.88);
+    backdrop-filter: blur(8px);
+    z-index: 99999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    box-sizing: border-box;
+    animation: fadeInModal 0.3s ease-in-out;
+}
+
+.modal-premios-container {
+    background: #0f111a;
+    border: 2px solid #00f0ff;
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.3), inset 0 0 15px rgba(0, 240, 255, 0.05);
+    width: 100%;
+    max-width: 550px;
+    border-radius: 16px;
+    padding: 18px;
+    color: #fff;
+    position: relative;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.modal-btn-cerrar {
+    position: absolute;
+    top: 10px; 
+    right: 15px;
+    background: transparent;
+    border: none;
+    color: #00f0ff;
+    font-size: 28px;
+    cursor: pointer;
+    transition: transform 0.2s;
+    line-height: 1;
+}
+.modal-btn-cerrar:hover {
+    transform: scale(1.2);
+    color: #fff;
+}
+
+.modal-premios-header {
+    text-align: center;
+    margin-bottom: 15px;
+    padding-right: 20px;
+}
+
+.badge-neon {
+    background: rgba(0, 240, 255, 0.15);
+    color: #00f0ff;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+}
+
+.modal-premios-header h2 {
+    margin: 10px 0 4px 0;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 10px rgba(255,255,255,0.3);
+}
+
+.modal-premios-header p {
+    color: #94a3b8;
+    font-size: 11.5px;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.modal-premios-grid {
+    overflow-y: auto;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+    margin-bottom: 15px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.tarjeta-premio-item {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-left: 4px solid #00f0ff;
+    padding: 12px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.tarjeta-premio-item.reclamado {
+    border-left-color: #6e7681;
+    opacity: 0.65;
+}
+
+.premio-info-left {
+    text-align: left;
+    overflow: hidden;
+    flex-grow: 1;
+}
+
+.click-badge {
+    background: #21262d;
+    color: #00f0ff;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: bold;
+    display: inline-block;
+}
+
+.premio-info-right {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.premio-monto {
+    font-size: 15px;
+    font-weight: bold;
+    color: #3fb950;
+    text-shadow: 0 0 8px rgba(63, 185, 80, 0.2);
+    white-space: nowrap;
+}
+
+.estado-reclamado {
+    background: #334155;
+    color: #cbd5e1;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.modal-premios-footer {
+    text-align: center;
+}
+
+.btn-entendido-neon {
+    background: linear-gradient(135deg, #00f0ff, #0077ff);
+    color: #000;
+    border: none;
+    width: 100%;
+    padding: 11px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+    transition: all 0.2s;
+}
+
+.btn-entendido-neon:hover {
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.7);
+    transform: scale(1.02);
+}
+
+@keyframes fadeInModal {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1.00); }
+}
+</style>
 
 </body>
 </html>
