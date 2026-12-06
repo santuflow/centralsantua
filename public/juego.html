@@ -482,6 +482,14 @@
             return;
         }
 
+        // 🛑 BLOQUEO AUTOMÁTICO: SI HAY MENOS DE 5 ONLINE, SE ABRE EL MODAL Y SE FRENA TODO
+        if (onlineActualGlobal < 5) {
+            const textoWs = encodeURIComponent(`¡Ey! Venite a jugar al Clickmania en Central Santua y ayúdame a destrabar los premios. Entrá acá: ${window.location.href}`);
+            document.getElementById('btn-compartir-whatsapp').href = `https://wa.me/?text=${textoWs}`;
+            document.getElementById('modal-faltan-jugadores').style.display = 'flex';
+            return;
+        }
+        
         const ahora = Date.now();
         if(ahora - ultimoClickTime < 40) return; // Anti-spam fluido
         ultimoClickTime = ahora;
@@ -644,6 +652,33 @@
         document.getElementById('modal-alerta-pro').style.display = 'none';
         document.getElementById('modal-perfil').style.display = 'flex';
     }
+
+    let onlineActualGlobal = 1;
+
+    function cerrarModalFaltanJugadores() {
+        document.getElementById('modal-faltan-jugadores').style.display = 'none';
+    }
+
+    // FUNCIÓN DE COMPARTIR NATIVO (Abre el menú del celular/PC con WhatsApp, Telegram, etc.)
+    async function compartirNativo() {
+        const shareData = {
+            title: 'Central Santua - Clickmania',
+            text: '¡Ey! Venite a jugar al Clickmania en Central Santua y ayúdame a destrabar los premios del contador comunitario:',
+            url: window.location.href
+        };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                // Si el navegador no soporta compartir nativo, copiamos al portapapeles y avisamos pro
+                navigator.clipboard.writeText(window.location.href);
+                alert("📋 ¡Enlace copiado! Pégalo en tu chat para invitar a tus amigos.");
+            }
+        } catch (err) {
+            console.log("El usuario canceló o el navegador bloqueó el compartir", err);
+        }
+    }
 </script>
 
 
@@ -712,6 +747,40 @@
             
             <button onclick="cerrarAlertaPro()" style="background: transparent; border: none; color: #888; font-size: 0.78rem; cursor: pointer; padding: 5px; text-decoration: underline;">
                 Entendido, volver al juego
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- MODAL PRO: FALTAN JUGADORES ONLINE -->
+<div id="modal-faltan-jugadores" class="modal" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2500; backdrop-filter: blur(5px);">
+    <div style="background: linear-gradient(135deg, #0d131f 0%, #1f0d19 100%); border: 2px solid #00f2fe; padding: 25px; border-radius: 18px; width: 100%; max-width: 390px; text-align: center; box-shadow: 0 0 40px rgba(0, 242, 254, 0.3); position: relative; box-sizing: border-box;">
+        
+        <!-- Icono principal -->
+        <div style="width: 65px; height: 65px; background: rgba(0, 242, 254, 0.15); border: 2px solid rgba(0, 242, 254, 0.5); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto; color: #00f2fe; font-size: 1.6rem;">
+            <i class="fas fa-users"></i>
+        </div>
+
+        <h3 style="margin: 0 0 8px 0; color: #00f2fe; font-size: 1.25rem; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">¡Faltan Jugadores Online!</h3>
+        
+        <p style="font-size: 0.88rem; color: #ccc; margin: 0 0 18px 0; line-height: 1.5; text-align: center;">
+            Para mantener la competencia activa y garantizar los premios, deben haber al menos <strong style="color: #00ff66;">5 personas online</strong> jugando. ¡Comparte el juego con tus amigos para arrancar ya!
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <!-- Botón de compartir nativo (Abre WhatsApp, Telegram, etc., según el dispositivo) -->
+            <button onclick="compartirNativo()" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #06111d; font-weight: 900; border: none; padding: 13px; border-radius: 10px; cursor: pointer; width: 100%; text-transform: uppercase; font-size: 0.9rem; box-shadow: 0 4px 15px rgba(0, 242, 254, 0.4); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <i class="fas fa-share-nodes fa-lg"></i> Compartir con amigos
+            </button>
+
+            <!-- Botón directo específico para WhatsApp por si el usuario prefiere web -->
+            <a id="btn-compartir-whatsapp" href="#" target="_blank" style="background: #25d366; color: #000; font-weight: 900; border: none; padding: 12px; border-radius: 10px; cursor: pointer; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.88rem; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3);">
+                <i class="fab fa-whatsapp fa-lg"></i> Enviar por WhatsApp
+            </a>
+            
+            <button onclick="cerrarModalFaltanJugadores()" style="background: transparent; border: none; color: #888; font-size: 0.78rem; cursor: pointer; padding: 5px; text-decoration: underline; margin-top: 5px;">
+                Cerrar y esperar
             </button>
         </div>
     </div>
