@@ -444,7 +444,6 @@
                     ganadoresDiv.innerHTML = data.ultimosGanadores.map(g => `
                         <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #ff007f;">
                             <strong style="color: #fff; font-size: 0.9rem;">${g.username}</strong> ganó en el <span style="color: var(--primary);">clic #${g.clickNumero.toLocaleString()}</span>
-                            <div style="margin-top: 4px; font-family: monospace; color: #00f2fe; font-size: 0.85rem;">🎁 Código Único: ${g.codigoPremio}</div>
                         </div>
                     `).join('');
                 }
@@ -482,9 +481,14 @@
                 document.getElementById('mis-clicks').textContent = data.misClicks.toLocaleString();
 
                 if (data.gano) {
-                    alert(`🎉 ¡IMPRESIONANTE! ¡Ganaste un premio exacto en el clic #${data.contadorGlobal}!\n\nTu código alfanumérico único es: ${data.codigoPremio}\n\nHacé clic en aceptar para reclamarlo inmediatamente por WhatsApp.`);
-                    const mensaje = encodeURIComponent(`¡Hola! Gané el premio con el código ${data.codigoPremio} en el clic #${data.contadorGlobal} en Central Santua.`);
-                    window.open(`https://wa.me/5491151436396?text=${mensaje}`, '_blank');
+                    // LLENAR Y MOSTRAR EL NUEVO MODAL FLOTANTE ÉPICO Y PROFESIONAL
+                    document.getElementById('modal-nro-clic').textContent = `#${data.contadorGlobal.toLocaleString()}`;
+                    document.getElementById('modal-codigo-premio').textContent = data.codigoPremio;
+                    
+                    const mensajeWa = encodeURIComponent(`¡Hola! Gané el premio exclusivo en Central Santua en el clic #${data.contadorGlobal}. Mi código de validación secreto es: ${data.codigoPremio}`);
+                    document.getElementById('modal-btn-whatsapp').href = `https://wa.me/5491151436396?text=${mensajeWa}`;
+
+                    document.getElementById('modal-premio-ganado').style.display = 'flex';
                     cargarDatosJuego();
                 }
             }
@@ -605,6 +609,49 @@
         cargarChat();
     }, 4000);
 </script>
+
+
+<!-- MODAL FLOTANTE DE PREMIO ÉPICO (PROFESIONAL Y BLINDADO) -->
+<div id="modal-premio-ganado" class="modal" style="display: none;">
+    <div class="modal-content" id="capturable-modal-box" style="background: linear-gradient(135deg, #0d131f 0%, #15081f 100%); border: 3px solid #ff007f; text-align: center;">
+        <div style="font-size: 3rem; margin-bottom: 5px;">🎉</div>
+        <h2 style="margin: 0 0 5px 0; color: #ff007f; font-size: 1.4rem; text-transform: uppercase;">¡IMPRESIONANTE! ¡HAS GANADO!</h2>
+        <p style="font-size: 0.85rem; color: #ccc; margin: 0 0 15px 0;">Has alcanzado el clic ganador comunitario de forma oficial.</p>
+        
+        <div style="background: rgba(0,0,0,0.5); border: 1px dashed rgba(255,0,127,0.5); padding: 12px; border-radius: 10px; margin-bottom: 15px; text-align: left;">
+            <div style="font-size: 0.7rem; color: #aaa; text-transform: uppercase; font-weight: bold;">CLIC GANADOR N°</div>
+            <div id="modal-nro-clic" style="font-size: 1.5rem; font-weight: 900; color: #00f2fe; margin-bottom: 8px;">#0000</div>
+            
+            <div style="font-size: 0.7rem; color: #aaa; text-transform: uppercase; font-weight: bold;">TU CÓDIGO ALFANUMÉRICO SECRETO</div>
+            <div id="modal-codigo-premio" style="font-size: 1.2rem; font-family: monospace; font-weight: bold; color: #00ff66; background: #000; padding: 8px; border-radius: 6px; margin-top: 4px; letter-spacing: 1px; text-align: center;">XXXX-XXXX</div>
+        </div>
+
+        <!-- Advertencia de seguridad estricta -->
+        <div style="background: rgba(255, 0, 85, 0.15); border: 1px solid rgba(255, 0, 85, 0.4); padding: 10px; border-radius: 8px; margin-bottom: 15px; text-align: left;">
+            <div style="display: flex; gap: 8px; align-items: flex-start;">
+                <i class="fas fa-shield-alt" style="color: #ff0055; margin-top: 2px;"></i>
+                <div style="font-size: 0.75rem; color: #ffd6d6; line-height: 1.3;">
+                    <strong>¡AVISO DE SEGURIDAD CRÍTICO!</strong><br>
+                    No compartas este código con nadie ni lo publiques. Quien lo tenga podrá reclamar tu premio. Tomá captura de pantalla ahora mismo para respaldarlo.
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <button onclick="sacarCapturaModal()" style="background: #333; border: 1px solid #555; color: #fff; padding: 11px; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.85rem;">
+                <i class="fas fa-camera"></i> 📸 SACAR CAPTURA DE PANTALLA
+            </button>
+            
+            <a id="modal-btn-whatsapp" href="#" target="_blank" style="background: #25d366; color: #000; font-weight: 900; border: none; padding: 14px; border-radius: 10px; cursor: pointer; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.95rem; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);">
+                <i class="fab fa-whatsapp fa-lg"></i> RECLAMAR PREMIO POR WHATSAPP
+            </a>
+
+            <button onclick="cerrarModalPremio()" style="background: transparent; border: none; color: #888; font-size: 0.8rem; margin-top: 5px; cursor: pointer; text-decoration: underline;">
+                Cerrar y volver al juego
+            </button>
+        </div>
+    </div>
+</div>
 
 </body>
 </html>
