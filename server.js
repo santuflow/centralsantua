@@ -1666,6 +1666,11 @@ app.get('/api/juego/datos', async (req, res) => {
         // Traemos todos los premios y donaciones ordenados por el número de clic
         const muroDonantes = await PremioConfig.find({}).sort({ numeroGanador: 1 });
 
+// ⏰ CONSULTA DEL RELOJ (Faltaba agregar esto dentro de la ruta)
+        const configReloj = await Configuracion.findOne({ clave: "reloj_juego" });
+        let tiempoProximoJuego = configReloj ? configReloj.tiempoObjetivo : null;
+
+
         let miPerfil = null;
         if (req.isAuthenticated() || (req.session && req.session.user)) {
             const email = req.user ? req.user.email : req.session.user.email;
@@ -1679,7 +1684,8 @@ app.get('/api/juego/datos', async (req, res) => {
             ranking,
             ultimosGanadores,
             muroDonantes,
-            miPerfil
+            miPerfil,
+            tiempoProximoJuego
         });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
@@ -1824,14 +1830,15 @@ app.post('/api/juego/actualizar-perfil', async (req, res) => {
 });
 
 
-// 1. Esquema y modelo para guardar la configuración del reloj en MongoDB
+// =========================================
+// MÓDULO DE RELOJ / PRÓXIMO JUEGO (CONFIGURACIÓN)
+// =========================================
 const configuracionSchema = new mongoose.Schema({
     clave: { type: String, unique: true, default: "reloj_juego" },
     tiempoObjetivo: { type: Date, default: null }
 });
 const Configuracion = mongoose.models.Configuracion || mongoose.model('Configuracion', configuracionSchema);
 
-// 2. Ruta para que el Admin guarde la fecha del reloj
 app.post('/api/admin/guardar-reloj', async (req, res) => {
     try {
         const { tiempoObjetivo } = req.body;
@@ -1846,14 +1853,6 @@ app.post('/api/admin/guardar-reloj', async (req, res) => {
         res.status(500).json({ success: false, error: e.message });
     }
 });
-
-// 3. Incluir el tiempo en la ruta de datos que consulta juego.html (/api/juego/datos)
-// Buscá tu ruta app.get('/api/juego/datos', ...) existente y agregale esto antes del res.json({ success: true, ... }):
-const configReloj = await Configuracion.findOne({ clave: "reloj_juego" });
-let tiempoProximoJuego = configReloj ? configReloj.tiempoObjetivo : null;
-
-// Y en el objeto de respuesta JSON asegurate de incluir:
-// tiempoProximoJuego
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
