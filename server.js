@@ -1734,6 +1734,9 @@ app.delete('/api/admin/eliminar-premio/:id', async (req, res) => {
 // RUTAS DE JUEGO BLINDADAS Y ATÓMICAS (CERO PÉRDIDAS / CERO DOBLES GANADORES)
 // =========================================
 
+// 🛡️ Mapa en memoria temporal para registrar el último clic de cada usuario (Anti-bots / Anti-autoclics)
+const controlAntiBots = new Map();
+
 // Ruta para registrar clics con concurrencia masiva blindada
 app.post('/api/juego/clic', async (req, res) => {
     try {
@@ -1741,6 +1744,20 @@ app.post('/api/juego/clic', async (req, res) => {
             return res.status(401).json({ success: false, message: "Debes iniciar sesión para jugar." });
         }
         const email = req.user ? req.user.email : req.session.user.email;
+
+        // 🛡️ FILTRO ANTI-BOT / ANTI-AUTOCLIC (Rechaza si mandan clics a más de 20 por segundo)
+        const ahoraClick = Date.now();
+        const ultimoRegistro = controlAntiBots.get(email) || 0;
+
+        if (ahoraClick - ultimoRegistro < 50) {
+            return res.status(429).json({ 
+                success: false, 
+                message: "¡Demasiado rápido! Estás enviando clics de forma automatizada." 
+            });
+        }
+        controlAntiBots.set(email, ahoraClick);
+        // ----------------------------------------------------------------------------------
+
 
         // 1. INCREMENTO GLOBAL ATÓMICO: Devuelve el número exacto sin importar cuántos clics entren a la vez
         let statGlobal = await GlobalStat.findOneAndUpdate(
