@@ -1714,6 +1714,105 @@ app.delete('/api/admin/eliminar-premio/:id', async (req, res) => {
     }
 });
 
+// =========================================
+// RUTAS DE JUEGO BLINDADAS Y ATÓMICAS (CERO PÉRDIDAS / CERO DOBLES GANADORES)
+// =========================================
+
+// Ruta para registrar clics con concurrencia masiva blindada
+app.post('/api/juego/clic', async (req, res) => {
+    try {
+        if (!req.isAuthenticated() && (!req.session || !req.session.user)) {
+            return res.status(401).json({ success: false, message: "Debes iniciar sesión para jugar." });
+        }
+        const email = req.user ? req.user.email : req.session.user.email;
+
+        // 1. INCREMENTO GLOBAL ATÓMICO: Devuelve el número exacto sin importar cuántos clics entren a la vez
+        let statGlobal = await GlobalStat.findOneAndUpdate(
+            { nombre: "global_clicks" },
+            { $inc: { contadorGlobal: 1 } },
+            { new: true, upsert: true }
+        );
+        const numeroActual = statGlobal.contadorGlobal;
+
+        // 2. INCREMENTO DE USUARIO ATÓMICO: Suma 1 de forma segura al perfil
+        let userClick = await ClickUser.findOneAndUpdate(
+            { email },
+            { $inc: { totalClicks: 1 } },
+            { new: true, upsert: true, setDefaultsOnInsert: true }
+        );
+
+        // Si es un usuario nuevo creado al instante, aseguramos su nombre/foto por defecto
+        if (!userClick.username || userClick.username === "Usuario") {
+            const nombreDef = (req.user && req.user.username) ? req.user.username : email.split('@')[0];
+            const fotoDef = (req.user && req.user.foto) ? req.user.foto : "";
+            userClick.username = nombreDef;
+            if (!userClick.foto) userClick.foto = fotoDef;
+            await userClick.save();
+        }
+
+        // 3. REVISIÓN Y BLOQUEO ATÓMICO DE PREMIO (Evita doble ganador absoluto)
+        // Usamos findOneAndUpdate buscando que 'reclamado: false' para que, si dos clics 
+        // caen en el mismo milisegundo, MongoDB solo le entregue el premio al primero y rechace al segundo.
+        const premioConfigurado = await PremioConfig.findOneAndUpdate(
+            { numeroGanador: numeroActual, reclamado: false },
+            { $set: { reclamado: true } },
+            { new: true }
+        );
+
+        let ganoPremio = null;
+
+        if (premioConfigurado) {
+            ganoPremio = premioConfigurado.codigoPremio;
+
+            // Guardamos de forma segura el registro del ganador oficial
+            await Ganador.create({
+                email,
+                username: userClick.username,
+                clickNumero: numeroActual,
+                codigoPremio: ganoPremio
+            });
+            
+            console.log(`🎉 ¡PREMIO RECLAMADO! Clic N° ${numeroActual} para el usuario ${email} con código ${ganoPremio}`);
+        }
+
+        res.json({
+            success: true,
+            contadorGlobal: numeroActual,
+            misClicks: userClick.totalClicks,
+            gano: !!ganoPremio,
+            codigoPremio: ganoPremio
+        });
+
+    } catch (e) {
+        console.error("Error crítico en clic atómico de juego:", e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Ruta para actualizar el perfil del jugador de forma segura
+app.post('/api/juego/actualizar-perfil', async (req, res) => {
+    try {
+        if (!req.isAuthenticated() && (!req.session || !req.session.user)) {
+            return res.status(401).json({ success: false, message: "No autorizado" });
+        }
+        const email = req.user ? req.user.email : req.session.user.email;
+        const { username, foto, redSocial } = req.body;
+
+        const updateData = { username, redSocial };
+        if (foto) updateData.foto = foto;
+
+        await ClickUser.findOneAndUpdate(
+            { email },
+            updateData,
+            { upsert: true }
+        );
+
+        res.json({ success: true, message: "Perfil actualizado con éxito" });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 SERVIDOR CENTRAL SANTUA ACTIVO EN PUERTO ${PORT}`);
