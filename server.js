@@ -1648,11 +1648,19 @@ const onlineSchema = new mongoose.Schema({
 });
 const OnlineUser = mongoose.models.OnlineUser || mongoose.model('OnlineUser', onlineSchema);
 
-// Middleware que registra la IP en la nube en cada petición
+// Middleware corregido y robusto para registrar la IP real
 app.use(async (req, res, next) => {
     try {
-        const ip = (req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress;
+        // Obtenemos la IP real evaluando varias cabeceras de proxy y la conexión directa
+        let ip = req.headers['x-forwarded-for'] || req.ip || req.socket.remoteAddress;
         if (ip) {
+            // Si x-forwarded-for trae varias IPs separadas por comas, tomamos la primera (la del cliente real)
+            if (ip.includes(',')) {
+                ip = ip.split(',')[0].trim();
+            }
+            // Limpiamos prefijos de IPv6 si vinieran incluidos
+            ip = ip.replace(/^::ffff:/, '');
+
             await OnlineUser.findOneAndUpdate(
                 { ip: ip },
                 { ultimoAcceso: new Date() },
@@ -1660,7 +1668,7 @@ app.use(async (req, res, next) => {
             );
         }
     } catch (e) {
-        // Error silencioso para no frenar la web
+        console.error("Error registrando usuario online:", e);
     }
     next();
 });
