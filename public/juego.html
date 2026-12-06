@@ -957,7 +957,7 @@ async function cargarPremiosEnModal() {
 
 
 <!-- ========================================= -->
-<!-- MODAL PROFESIONAL DE PREMIOS Y CLICS GANADORES -->
+<!-- MODAL PROFESIONAL DE PREMIOS Y CLICS GANADORES (RESPONSIVE MÓVIL) -->
 <!-- ========================================= -->
 <div id="modalPremios" class="modal-premios-overlay" style="display: none;">
     <div class="modal-premios-container">
@@ -985,17 +985,21 @@ async function cargarPremiosEnModal() {
 </div>
 
 <style>
-/* 🌟 ESTILOS PROFESIONALES Y LUCES NEÓN */
+/* 🌟 ESTILOS PROFESIONALES, LUCES NEÓN Y ADAPTABILIDAD MÓVIL PERFECTA */
 .modal-premios-overlay {
     position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(5, 5, 10, 0.85);
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%;
+    background: rgba(5, 5, 10, 0.88);
     backdrop-filter: blur(8px);
     z-index: 99999;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 15px;
+    padding: 10px; /* Margen seguro para celulares */
+    box-sizing: border-box;
     animation: fadeInModal 0.3s ease-in-out;
 }
 
@@ -1004,26 +1008,29 @@ async function cargarPremiosEnModal() {
     border: 2px solid #00f0ff;
     box-shadow: 0 0 25px rgba(0, 240, 255, 0.4), inset 0 0 15px rgba(0, 240, 255, 0.1);
     width: 100%;
-    max-width: 600px;
+    max-width: 550px;
     border-radius: 16px;
-    padding: 25px;
+    padding: 18px; /* Padding optimizado para pantallas chicas */
     color: #fff;
     position: relative;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    max-height: 85vh;
+    max-height: 90vh;
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
 }
 
 .modal-btn-cerrar {
     position: absolute;
-    top: 15px; right: 20px;
+    top: 10px; 
+    right: 15px;
     background: transparent;
     border: none;
     color: #00f0ff;
-    font-size: 32px;
+    font-size: 28px;
     cursor: pointer;
     transition: transform 0.2s;
+    line-height: 1;
 }
 .modal-btn-cerrar:hover {
     transform: scale(1.2);
@@ -1032,15 +1039,16 @@ async function cargarPremiosEnModal() {
 
 .modal-premios-header {
     text-align: center;
-    margin-bottom: 20px;
+    margin-bottom: 15px;
+    padding-right: 20px; /* Evita que choque con la X de cerrar */
 }
 
 .badge-neon {
     background: rgba(0, 240, 255, 0.15);
     color: #00f0ff;
-    padding: 6px 14px;
+    padding: 5px 12px;
     border-radius: 20px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
     border: 1px solid rgba(0, 240, 255, 0.4);
@@ -1048,15 +1056,15 @@ async function cargarPremiosEnModal() {
 }
 
 .modal-premios-header h2 {
-    margin: 12px 0 5px 0;
-    font-size: 22px;
-    letter-spacing: 1px;
+    margin: 10px 0 4px 0;
+    font-size: 18px;
+    letter-spacing: 0.5px;
     text-shadow: 0 0 10px rgba(255,255,255,0.3);
 }
 
 .modal-premios-header p {
     color: #94a3b8;
-    font-size: 13px;
+    font-size: 12px;
     margin: 0;
 }
 
@@ -1065,75 +1073,81 @@ async function cargarPremiosEnModal() {
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding-right: 5px;
-    margin-bottom: 20px;
+    gap: 10px;
+    padding-right: 4px;
+    margin-bottom: 15px;
+    width: 100%;
+    box-sizing: border-box;
 }
 
-/* Tarjeta individual de cada premio con luces sutiles */
+/* Tarjeta individual adaptada para celulares (Evita desbordes) */
 .tarjeta-premio-item {
     background: #161b22;
     border: 1px solid #30363d;
     border-left: 4px solid #00f0ff;
-    padding: 14px 18px;
+    padding: 12px;
     border-radius: 10px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
     transition: all 0.2s ease;
-}
-
-.tarjeta-premio-item:hover {
-    border-color: #00f0ff;
-    box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
-    transform: translateY(-2px);
 }
 
 .tarjeta-premio-item.reclamado {
     border-left-color: #6e7681;
-    opacity: 0.6;
+    opacity: 0.65;
 }
 
-.premio-info-left .click-badge {
+.premio-info-left {
+    text-align: left;
+    overflow: hidden;
+    flex-grow: 1;
+}
+
+.click-badge {
     background: #21262d;
     color: #00f0ff;
     padding: 3px 8px;
     border-radius: 6px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
     display: inline-block;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
 }
 
 .premio-info-left h4 {
-    margin: 0;
-    font-size: 16px;
+    margin: 2px 0 6px 0;
+    font-size: 14px;
     color: #f0f6fc;
-}
-
-.premio-info-left small {
-    color: #8b949e;
-    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .premio-info-right {
     text-align: right;
+    flex-shrink: 0;
 }
 
 .premio-monto {
-    font-size: 18px;
+    font-size: 15px;
     font-weight: bold;
     color: #3fb950;
     text-shadow: 0 0 8px rgba(63, 185, 80, 0.3);
+    white-space: nowrap;
 }
 
 .estado-reclamado {
     background: #da3633;
     color: #fff;
-    padding: 2px 8px;
+    padding: 3px 6px;
     border-radius: 4px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: bold;
+    white-space: nowrap;
 }
 
 .modal-premios-footer {
@@ -1145,10 +1159,10 @@ async function cargarPremiosEnModal() {
     color: #000;
     border: none;
     width: 100%;
-    padding: 12px;
+    padding: 11px;
     border-radius: 8px;
     font-weight: bold;
-    font-size: 14px;
+    font-size: 13px;
     cursor: pointer;
     box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
     transition: all 0.2s;
