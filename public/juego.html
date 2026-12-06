@@ -296,7 +296,7 @@
             if (data.logueado) {
                 usuarioLogueadoGlobal = true;
                 if(data.user && data.user.username) {
-                    document.getElementById('btn-perfil-texto').textContent = data.user.username;
+               //     document.getElementById('btn-perfil-texto').textContent = data.user.username;
                 }
             } else {
                 usuarioLogueadoGlobal = false;
@@ -672,6 +672,34 @@
 
             <button onclick="cerrarModalPremio()" style="background: transparent; border: none; color: #888; font-size: 0.8rem; margin-top: 5px; cursor: pointer; text-decoration: underline;">
                 Cerrar y volver al juego
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- MODAL DE ALERTA PROFESIONAL (ESTILO NEÓN Y MODERNO) -->
+<div id="modal-alerta-pro" class="modal" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; backdrop-filter: blur(5px);">
+    <div style="background: linear-gradient(135deg, #0d131f 0%, #170d1e 100%); border: 2px solid #ff007f; padding: 25px; border-radius: 18px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 0 40px rgba(255, 0, 127, 0.4); position: relative; box-sizing: border-box;">
+        
+        <!-- Icono decorativo de escudo -->
+        <div style="width: 60px; height: 60px; background: rgba(255, 0, 127, 0.15); border: 2px solid rgba(255, 0, 127, 0.5); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto; color: #ff007f; font-size: 1.5rem;">
+            <i class="fas fa-user-shield"></i>
+        </div>
+
+        <h3 style="margin: 0 0 8px 0; color: #ff007f; font-size: 1.25rem; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">Acción Requerida</h3>
+        
+        <p id="alerta-pro-texto" style="font-size: 0.88rem; color: #ccc; margin: 0 0 20px 0; line-height: 1.5; text-align: center;">
+            Debes configurar tu Nombre de Perfil antes de jugar.
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="cerrarAlertaProYAbrirPerfil()" style="background: linear-gradient(135deg, #ff007f 0%, #ff5e00 100%); color: #fff; border: none; font-weight: 900; padding: 13px; border-radius: 10px; cursor: pointer; width: 100%; text-transform: uppercase; font-size: 0.85rem; box-shadow: 0 4px 15px rgba(255, 0, 127, 0.4); transition: transform 0.1s;">
+                ⚙️ Configurar Mi Perfil Ahora
+            </button>
+            
+            <button onclick="cerrarAlertaPro()" style="background: transparent; border: none; color: #888; font-size: 0.78rem; cursor: pointer; padding: 5px; text-decoration: underline;">
+                Entendido, volver al juego
             </button>
         </div>
     </div>
