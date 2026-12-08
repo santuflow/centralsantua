@@ -214,29 +214,33 @@
 </div>
 
     <!-- SECCIÓN DE JUEGO PRINCIPAL -->
-    <div class="card" style="border: 2px solid #00f2fe; box-shadow: 0 0 25px rgba(0,242,254,0.2);">
-        <div style="font-size: 0.72rem; letter-spacing: 2px; color: var(--primary); font-weight: bold;">CONTADOR GLOBAL</div>
-        <div id="contador-global" style="font-size: 3rem; font-weight: 900; color: #00f2fe; margin: 8px 0; text-shadow: 0 0 15px rgba(0,242,254,0.5);">0</div>
+    <div class="card card-juego-pro">
+        <div class="juego-header-tag">CONTADOR GLOBAL</div>
+        <div id="contador-global" class="contador-global-pro">0</div>
 
-        <!-- Botón Clic -->
-        <button class="btn-click" id="btn-main-click" onclick="darClic()">¡CLIC!</button>
+        <!-- Botón Clic con Efecto de Fuego Dinámico -->
+        <div class="btn-click-arena">
+            <button type="button" class="btn-click btn-click-fuego" id="btn-main-click" onclick="darClic()">
+                <span class="btn-click-label">¡CLIC!</span>
+            </button>
+        </div>
 
-        <!-- Barra de Velocidad Épica -->
-        <div class="velocidad-container">
+        <!-- Barra de Velocidad -->
+        <div class="velocidad-container velocidad-container-pro">
             <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: bold;">
-                <span style="color: #aaa;">⚡ Ritmo de Clics:</span>
-                <span id="velocidad-texto" style="color: #00ff66;">0 clics/s</span>
+                <span style="color: #94a3b8;">⚡ Ritmo de Clics:</span>
+                <span id="velocidad-texto" style="color: #34d399;">0 clics/s</span>
             </div>
-            <div class="barra-track">
+            <div class="barra-track barra-track-pro">
                 <div id="barra-velocidad-fill" class="barra-fill"></div>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
-                <small style="color: #777; font-size: 0.7rem;">Mis Clics Totales:</small>
-                <strong id="mis-clicks" style="color: #fff; font-size: 0.85rem;">0</strong>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                <small style="color: #64748b; font-size: 0.72rem;">Mis Clics Totales:</small>
+                <strong id="mis-clicks" style="color: #f1f5f9; font-size: 0.88rem;">0</strong>
             </div>
         </div>
     </div>
-
+    
     <!-- MURO DE DONANTES & CLICS PREMIADOS -->
     <div class="card" style="border: 2px solid #ff007f; box-shadow: 0 0 20px rgba(255, 0, 127, 0.15);">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
