@@ -210,7 +210,6 @@
         </div>
     </div>
 
-<div id="premio-activo-box" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.15); text-align: left;"></div>
 
     <!-- ZONA DE DONACIÓN Y PUBLICIDAD DE REDES -->
     <div class="card" style="background: linear-gradient(135deg, #0b2514 0%, #041008 100%); border-color: #00ff66;">
@@ -408,34 +407,7 @@
                     }
                 }
 
-                const premioActivoBox = document.getElementById('premio-activo-box');
-                const premioActivo = (data.muroDonantes || []).find(d => !d.reclamado);
-                if (premioActivoBox) {
-                    if (premioActivo) {
-                        premioActivoBox.style.display = 'block';
-                        premioActivoBox.innerHTML = `
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <div>
-                                    <div style="font-size: 0.7rem; color: #00ff66; font-weight: bold;">🎯 PREMIO ACTIVO</div>
-                                    <div style="font-size: 0.82rem; color: #fff; margin-top: 2px;">
-                                        ${premioActivo.montoPesos ? `<strong>${premioActivo.montoPesos}</strong> • ` : ''}Clic ganador: <strong style="color: #00f2fe;">#${premioActivo.numeroGanador.toLocaleString()}</strong>
-                                    </div>
-                                    <div style="font-size: 0.75rem; color: #aaa; margin-top: 2px;">
-                                        Donó / Patrocina: <strong style="color: #fff;">${premioActivo.donanteNombre}</strong>
-                                    </div>
-                                </div>
-                                <div style="flex-shrink: 0;">
-                                    ${renderizarRedSocial(premioActivo.donanteRed)}
-                                </div>
-                            </div>
-                        `;
-                    } else {
-                        premioActivoBox.style.display = 'none';
-                        premioActivoBox.innerHTML = '';
-                    }
-                }
 
-                
                 // Renderizar Muro de Donantes & Clics Premiados
                 const muroDiv = document.getElementById('muro-donantes-container');
                 if (!data.muroDonantes || data.muroDonantes.length === 0) {
