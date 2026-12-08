@@ -218,9 +218,11 @@
         <div class="juego-header-tag">CONTADOR GLOBAL</div>
         <div id="contador-global" class="contador-global-pro">0</div>
 
-        <!-- Botón Clic con Efecto de Fuego Dinámico -->
-        <div class="btn-click-arena">
-            <button type="button" class="btn-click btn-click-fuego" id="btn-main-click" onclick="darClic()">
+        <!-- Botón Clic con Ondas de Adrenalina -->
+        <div class="btn-click-arena" id="btn-click-arena">
+            <span class="onda-adrenalina"></span>
+            <span class="onda-adrenalina"></span>
+            <button type="button" class="btn-click btn-click-adrenalina" id="btn-main-click" onclick="darClic()">
                 <span class="btn-click-label">¡CLIC!</span>
             </button>
         </div>
@@ -240,7 +242,7 @@
             </div>
         </div>
     </div>
-    
+
     <!-- MURO DE DONANTES & CLICS PREMIADOS -->
     <div class="card" style="border: 2px solid #ff007f; box-shadow: 0 0 20px rgba(255, 0, 127, 0.15);">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
