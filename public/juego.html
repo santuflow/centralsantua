@@ -174,9 +174,9 @@
     <div style="margin-bottom: 14px;">
         <button type="button" onclick="abrirModalHistorial()" style="
             width: 100%;
-            background: linear-gradient(135deg, rgba(79, 172, 254, 0.16) 0%, rgba(0, 242, 254, 0.12) 100%);
-            border: 1px solid rgba(0, 242, 254, 0.45);
-            color: #fff;
+            background: linear-gradient(160deg, #12090c 0%, #090608 100%);
+            border: 1px solid rgba(220, 38, 38, 0.34);
+            color: #f3e8ea;
             padding: 12px 16px;
             border-radius: 14px;
             font-weight: 800;
@@ -185,14 +185,14 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.03);
         ">
             <span style="display: flex; align-items: center; gap: 10px;">
-                <i class="fas fa-list-ol" style="color: #00f2fe; font-size: 1rem;"></i>
+                <i class="fas fa-list-ol" style="color: #f87171; font-size: 1rem;"></i>
                 <span>Historial de Clics</span>
             </span>
-            <span id="btn-historial-badge" style="background: rgba(0, 242, 254, 0.18); color: #00f2fe; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; border: 1px solid rgba(0, 242, 254, 0.35);">
-                Últimos 1.000
+            <span id="btn-historial-badge" style="background: rgba(153, 27, 27, 0.24); color: #fca5a5; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; border: 1px solid rgba(248, 113, 113, 0.28); font-variant-numeric: tabular-nums;">
+                0 clics
             </span>
         </button>
     </div>
@@ -963,6 +963,7 @@
             const data = await res.json();
             if (data.success) {
                 document.getElementById('contador-global').textContent = data.contadorGlobal.toLocaleString();
+                actualizarBadgeHistorial(data.contadorGlobal);
                 document.getElementById('online-count').textContent = data.onlineCount || 1;
 
                 // 🎯 AGREGAR ESTA LÍNEA AQUÍ PARA ACTUALIZAR EL VALOR REAL:
@@ -1112,6 +1113,7 @@
 
             if (data.success) {
                 document.getElementById('contador-global').textContent = data.contadorGlobal.toLocaleString();
+                actualizarBadgeHistorial(data.contadorGlobal);
                 document.getElementById('mis-clicks').textContent = data.misClicks.toLocaleString();
 
                 if (data.gano) {
@@ -1446,6 +1448,13 @@ let filtroModalHistorial = null;
         if (badgeBtn) {
             badgeBtn.textContent = '0 clics';
         }
+    }
+
+    function actualizarBadgeHistorial(total) {
+        const badgeBtn = document.getElementById('btn-historial-badge');
+        if (!badgeBtn) return;
+        const numero = Math.max(0, Number(total) || 0);
+        badgeBtn.textContent = `${numero.toLocaleString()} clics`;
     }
 
     async function cargarModalHistorial() {
