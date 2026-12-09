@@ -1506,7 +1506,15 @@ const ganadorSchema = new mongoose.Schema({
 });
 const Ganador = mongoose.models.Ganador || mongoose.model('Ganador', ganadorSchema);
 
-
+const historialClicSchema = new mongoose.Schema({
+    numeroClic: { type: Number, unique: true, required: true, index: true },
+    email: { type: String, required: true },
+    username: { type: String, default: "Usuario" },
+    foto: { type: String, default: "" },
+    redSocial: { type: String, default: "" },
+    fecha: { type: Date, default: Date.now }
+});
+const HistorialClic = mongoose.models.HistorialClic || mongoose.model('HistorialClic', historialClicSchema);
 
 // =========================================
 // SISTEMA DE USUARIOS ONLINE REALES (NUBE MONGODB)
@@ -1603,10 +1611,11 @@ app.post('/api/admin/reiniciar-global', async (req, res) => {
 app.post('/api/admin/reiniciar-usuarios', async (req, res) => {
     try {
         await ClickUser.updateMany({}, { totalClicks: 0 });
-        await HistorialClick.deleteMany({}); // <-- Cambiá HistorialClick si tu modelo se llama distinto
+        await HistorialClic.deleteMany({});
         console.log("🔄 ADMIN: Clics de usuarios y historial reiniciados a 0.");
         res.json({ success: true, message: "Ranking de usuarios e historial puestos en 0 con éxito." });
     } catch (e) {
+        console.error("❌ Error en /api/admin/reiniciar-usuarios:", e);
         res.status(500).json({ success: false, error: e.message });
     }
 });
@@ -1896,63 +1905,4 @@ app.post('/api/admin/guardar-reloj', async (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 SERVIDOR CENTRAL SANTUA ACTIVO EN PUERTO ${PORT}`);
-});
-
-
-// --- HISTORIAL PÚBLICO DE CLICS (ÚNICOS POR NÚMERO) ---
-const historialClicSchema = new mongoose.Schema({
-    numeroClic: { type: Number, unique: true, required: true, index: true },
-    email: { type: String, required: true },
-    username: { type: String, default: "Usuario" },
-    foto: { type: String, default: "" },
-    redSocial: { type: String, default: "" },
-    fecha: { type: Date, default: Date.now }
-});
-const HistorialClic = mongoose.models.HistorialClic || mongoose.model('HistorialClic', historialClicSchema);
-
-// Consultar últimos 1000 clics o un rango específico (ej: 500 a 700, 10500 a 11500)
-app.get('/api/juego/historial', async (req, res) => {
-    try {
-        const desdeRaw = req.query.desde;
-        const hastaRaw = req.query.hasta;
-        const limiteMax = 1000;
-
-        let filtro = {};
-        let orden = { numeroClic: -1 };
-        let limite = limiteMax;
-
-        if (desdeRaw !== undefined && desdeRaw !== '' || hastaRaw !== undefined && hastaRaw !== '') {
-            const desde = desdeRaw !== undefined && desdeRaw !== '' ? Math.max(1, parseInt(desdeRaw, 10)) : 1;
-            const hasta = hastaRaw !== undefined && hastaRaw !== '' ? Math.max(desde, parseInt(hastaRaw, 10)) : desde + limiteMax - 1;
-
-            if (!Number.isNaN(desde) && !Number.isNaN(hasta)) {
-                filtro = { numeroClic: { $gte: desde, $lte: hasta } };
-                orden = { numeroClic: 1 };
-                limite = Math.min(hasta - desde + 1, limiteMax);
-            }
-        }
-
-        const registros = await HistorialClic.find(filtro).sort(orden).limit(limite).lean();
-
-        // Enriquecer con foto/redSocial actual si el usuario editó su perfil después
-        const emails = [...new Set(registros.map(r => r.email).filter(Boolean))];
-        const perfiles = await ClickUser.find({ email: { $in: emails } }).select('email username foto redSocial').lean();
-        const mapaPerfiles = new Map(perfiles.map(p => [p.email, p]));
-
-        const items = registros.map(r => {
-            const p = mapaPerfiles.get(r.email);
-            return {
-                numeroClic: r.numeroClic,
-                username: (p && p.username) || r.username || 'Usuario',
-                foto: (p && p.foto) || r.foto || '',
-                redSocial: (p && p.redSocial) || r.redSocial || '',
-                fecha: r.fecha
-            };
-        });
-
-        res.json({ success: true, items, totalDevueltos: items.length });
-    } catch (e) {
-        console.error("Error consultando historial de clics:", e);
-        res.status(500).json({ success: false, error: e.message });
-    }
 });
