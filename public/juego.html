@@ -216,12 +216,12 @@
     <!-- SECCIÓN DE JUEGO PRINCIPAL -->
 <style>
     #seccion-juego-principal {
-        background: linear-gradient(165deg, #0b0e14 0%, #05070b 100%);
-        border: 1px solid rgba(52, 211, 153, 0.28);
+        background: linear-gradient(165deg, #09070d 0%, #040307 100%);
+        border: 1px solid rgba(147, 51, 234, 0.32);
         border-radius: 18px;
         padding: 22px 18px;
         margin-bottom: 18px;
-        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85), 0 0 24px rgba(16, 185, 129, 0.06);
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.9), 0 0 28px rgba(126, 34, 206, 0.12);
         text-align: center;
         position: relative;
     }
@@ -232,9 +232,9 @@
         letter-spacing: 2px;
         font-weight: 800;
         text-transform: uppercase;
-        color: #6ee7b7;
-        background: rgba(16, 185, 129, 0.1);
-        border: 1px solid rgba(52, 211, 153, 0.25);
+        color: #d8b4fe;
+        background: rgba(126, 34, 206, 0.16);
+        border: 1px solid rgba(168, 85, 247, 0.35);
         padding: 4px 12px;
         border-radius: 999px;
     }
@@ -243,11 +243,11 @@
         margin: 12px auto 6px;
         padding: 12px 18px;
         max-width: 340px;
-        background: linear-gradient(180deg, #0c1018 0%, #05070c 100%);
-        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: linear-gradient(180deg, #0b0812 0%, #040307 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 14px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.65);
-        transition: transform 0.1s ease, border-color 0.1s ease;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(0, 0, 0, 0.75);
+        transition: transform 0.09s ease, border-color 0.09s ease;
     }
 
     #contador-global {
@@ -256,8 +256,8 @@
         line-height: 1.05;
         letter-spacing: 1px;
         font-variant-numeric: tabular-nums;
-        color: #ecfdf5;
-        text-shadow: 0 0 18px rgba(16, 185, 129, 0.35);
+        color: #f3e8ff;
+        text-shadow: 0 0 18px rgba(147, 51, 234, 0.45);
     }
 
     /* Arena con intensidad neón controlada por velocidad (0 a 1) */
@@ -268,41 +268,41 @@
         align-items: center;
         justify-content: center;
         margin: 14px auto 12px;
-        width: 224px;
-        height: 224px;
+        width: 226px;
+        height: 226px;
         border-radius: 50%;
     }
 
-    /* Halo neón alrededor del botón */
+    /* Halo neón violeta/rojo oscuro alrededor del botón */
     #halo-neon-boton {
         position: absolute;
         top: 50%;
         left: 50%;
-        width: 174px;
-        height: 174px;
+        width: 176px;
+        height: 176px;
         border-radius: 50%;
         pointer-events: none;
         z-index: 1;
-        transform: translate(-50%, -50%) scale(calc(1 + var(--neon-vel) * 0.22));
-        opacity: calc(0.2 + var(--neon-vel) * 0.8);
-        border: 2px solid #34d399;
+        transform: translate(-50%, -50%) scale(calc(1 + var(--neon-vel) * 0.24));
+        opacity: calc(0.25 + var(--neon-vel) * 0.75);
+        border: 2px solid #9333ea;
         box-shadow:
-            0 0 calc(12px + var(--neon-vel) * 30px) rgba(52, 211, 153, 0.65),
-            0 0 calc(24px + var(--neon-vel) * 56px) rgba(16, 185, 129, 0.45),
-            inset 0 0 calc(8px + var(--neon-vel) * 18px) rgba(110, 231, 183, 0.4);
-        transition: transform 0.12s ease-out, opacity 0.14s ease-out, box-shadow 0.14s ease-out;
+            0 0 calc(12px + var(--neon-vel) * 32px) rgba(147, 51, 234, 0.75),
+            0 0 calc(24px + var(--neon-vel) * 58px) rgba(153, 27, 27, 0.55),
+            inset 0 0 calc(8px + var(--neon-vel) * 18px) rgba(126, 34, 206, 0.45);
+        transition: transform 0.11s ease-out, opacity 0.14s ease-out, box-shadow 0.14s ease-out;
     }
 
-    /* Botón principal: rebote limpio y rápido en PC y celular */
+    /* Botón oscuro con hundimiento y rebote real en PC y celular */
     #btn-main-click {
         position: relative;
         z-index: 2;
         width: 168px;
         height: 168px;
         border-radius: 50%;
-        border: 3px solid #6ee7b7;
-        background: radial-gradient(circle at 35% 25%, #10b981 0%, #065f46 60%, #022c22 100%);
-        color: #f0fdf4;
+        border: 3px solid #a855f7;
+        background: radial-gradient(circle at 35% 25%, #3b0764 0%, #1e0836 58%, #090312 100%);
+        color: #f5f3ff;
         font-size: 1.65rem;
         font-weight: 900;
         letter-spacing: 1px;
@@ -315,28 +315,35 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
         box-shadow:
-            0 11px 0 #022c22,
-            0 18px 32px rgba(0, 0, 0, 0.85),
-            0 0 calc(14px + var(--neon-vel) * 38px) rgba(52, 211, 153, 0.7),
-            inset 0 2px 7px rgba(255, 255, 255, 0.24);
+            0 11px 0 #120422,
+            0 18px 34px rgba(0, 0, 0, 0.9),
+            0 0 calc(14px + var(--neon-vel) * 40px) rgba(147, 51, 234, 0.75),
+            0 0 calc(8px + var(--neon-vel) * 26px) rgba(185, 28, 28, 0.45),
+            inset 0 2px 6px rgba(255, 255, 255, 0.16);
         transform: translateY(0) scale(calc(1 + var(--neon-vel) * 0.03));
-        transition: transform 0.05s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.06s ease;
+        transition: transform 0.05s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.06s ease;
     }
 
-    /* Hundimiento temporal que siempre rebota */
-    #btn-main-click.pulso-clic {
-        transform: translateY(7px) scale(0.92) !important;
+    /* Estado hundido al golpear */
+    #btn-main-click.hundido-clic {
+        transform: translateY(8px) scale(0.91) !important;
         box-shadow:
-            0 3px 0 #022c22,
-            0 6px 14px rgba(0, 0, 0, 0.9),
-            0 0 calc(20px + var(--neon-vel) * 46px) rgba(110, 231, 183, 0.9),
-            inset 0 6px 14px rgba(0, 0, 0, 0.65);
+            0 2px 0 #120422,
+            0 5px 12px rgba(0, 0, 0, 0.95),
+            0 0 calc(22px + var(--neon-vel) * 48px) rgba(168, 85, 247, 0.95),
+            0 0 calc(14px + var(--neon-vel) * 32px) rgba(185, 28, 28, 0.65),
+            inset 0 7px 16px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Pequeño rebote hacia arriba al soltar */
+    #btn-main-click.rebote-clic {
+        transform: translateY(-2px) scale(1.03) !important;
     }
 
     #panel-velocidad-juego {
-        background: #06080d;
+        background: #050409;
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 12px;
         padding: 12px 14px;
@@ -355,7 +362,7 @@
     #barra-velocidad-track {
         width: 100%;
         height: 11px;
-        background: #030407;
+        background: #020205;
         border-radius: 999px;
         overflow: hidden;
         margin-top: 8px;
@@ -366,9 +373,9 @@
         height: 100%;
         width: 0%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #10b981 0%, #6ee7b7 100%);
-        box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
-        transition: width 0.14s ease, box-shadow 0.16s ease;
+        background: linear-gradient(90deg, #7e22ce 0%, #991b1b 100%);
+        box-shadow: 0 0 12px rgba(147, 51, 234, 0.5);
+        transition: width 0.13s ease, box-shadow 0.15s ease;
     }
 
     #panel-mis-clics-footer {
@@ -394,7 +401,7 @@
     <div id="panel-velocidad-juego">
         <div id="panel-velocidad-header">
             <span style="color: #94a3b8;">⚡ Ritmo de Clics:</span>
-            <span id="velocidad-texto" style="color: #6ee7b7; font-variant-numeric: tabular-nums;">0 clics/s</span>
+            <span id="velocidad-texto" style="color: #c084fc; font-variant-numeric: tabular-nums;">0 clics/s</span>
         </div>
         <div id="barra-velocidad-track">
             <div id="barra-velocidad-fill"></div>
