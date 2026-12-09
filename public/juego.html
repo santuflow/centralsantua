@@ -214,154 +214,194 @@
 </div>
 
     <!-- SECCIÓN DE JUEGO PRINCIPAL -->
-<div id="seccion-juego-principal" style="
-    background: linear-gradient(165deg, #0b0e14 0%, #05070b 100%);
-    border: 1px solid rgba(52, 211, 153, 0.28);
-    border-radius: 18px;
-    padding: 22px 18px;
-    margin-bottom: 18px;
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85), 0 0 24px rgba(16, 185, 129, 0.06);
-    text-align: center;
-    position: relative;
-">
-    <!-- Etiqueta superior -->
-    <div style="
+<style>
+    #seccion-juego-principal {
+        background: linear-gradient(165deg, #0b0e14 0%, #05070b 100%);
+        border: 1px solid rgba(52, 211, 153, 0.28);
+        border-radius: 18px;
+        padding: 22px 18px;
+        margin-bottom: 18px;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85), 0 0 24px rgba(16, 185, 129, 0.06);
+        text-align: center;
+        position: relative;
+    }
+
+    #juego-badge-superior {
         display: inline-block;
         font-size: 0.7rem;
         letter-spacing: 2px;
         font-weight: 800;
         text-transform: uppercase;
         color: #6ee7b7;
-        background: rgba(16, 185, 129, 0.09);
-        border: 1px solid rgba(52, 211, 153, 0.24);
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(52, 211, 153, 0.25);
         padding: 4px 12px;
         border-radius: 999px;
-    ">
-        CONTADOR GLOBAL
-    </div>
+    }
 
-    <!-- Placa del Contador Global -->
-    <div id="contador-global-box" style="
+    #contador-global-box {
         margin: 12px auto 6px;
         padding: 12px 18px;
         max-width: 340px;
         background: linear-gradient(180deg, #0c1018 0%, #05070c 100%);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.09);
         border-radius: 14px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(0, 0, 0, 0.65);
-        transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-    ">
-        <div id="contador-global" style="
-            font-size: 3.1rem;
-            font-weight: 900;
-            line-height: 1.05;
-            letter-spacing: 1px;
-            font-variant-numeric: tabular-nums;
-            color: #a7f3d0;
-            text-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
-        ">0</div>
-    </div>
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.65);
+        transition: transform 0.12s ease, border-color 0.12s ease;
+    }
 
-    <!-- Botón Clic con Anillo de Velocidad (PC y Celular) -->
-    <div id="zona-boton-velocidad" style="
-        --ritmo: 0;
+    #contador-global {
+        font-size: 3.1rem;
+        font-weight: 900;
+        line-height: 1.05;
+        letter-spacing: 1px;
+        font-variant-numeric: tabular-nums;
+        color: #ecfdf5;
+        text-shadow: 0 0 18px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Contenedor con variables dinámicas de velocidad */
+    #zona-boton-velocidad {
+        --vel-nivel: 0;       /* 0 = quieto, 0.35 = amarillo, 0.7 = naranja, 1 = rojo */
+        --glow-color: #facc15;  /* arranca en amarillo */
         position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin: 12px auto;
-        width: 210px;
-        height: 210px;
+        margin: 14px auto 12px;
+        width: 220px;
+        height: 220px;
         border-radius: 50%;
-    ">
-        <!-- Aro exterior reactivo a la velocidad -->
-        <div id="aro-velocidad-clic" style="
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 172px;
-            height: 172px;
-            border-radius: 50%;
-            pointer-events: none;
-            z-index: 1;
-            opacity: calc(var(--ritmo) * 0.9);
-            transform: translate(-50%, -50%) scale(calc(1 + var(--ritmo) * 0.22));
-            border: 2px solid #34d399;
-            box-shadow:
-                0 0 calc(10px + var(--ritmo) * 26px) #10b981,
-                0 0 calc(var(--ritmo) * 38px) #d97706,
-                inset 0 0 calc(6px + var(--ritmo) * 14px) #34d399;
-            transition: transform 0.14s ease-out, opacity 0.16s ease-out, box-shadow 0.16s ease-out;
-        "></div>
+    }
 
-        <button
-            type="button"
-            id="btn-main-click"
-            onclick="darClic()"
-            style="
-                position: relative;
-                z-index: 2;
-                width: 168px;
-                height: 168px;
-                border-radius: 50%;
-                border: 3px solid #6ee7b7;
-                background: radial-gradient(circle at 35% 28%, #059669 0%, #064e3b 62%, #022c22 100%);
-                color: #ecfdf5;
-                font-size: 1.6rem;
-                font-weight: 900;
-                letter-spacing: 1px;
-                text-transform: uppercase;
-                cursor: pointer;
-                user-select: none;
-                -webkit-tap-highlight-color: transparent;
-                margin: 0;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
-                box-shadow:
-                    0 12px 28px rgba(0, 0, 0, 0.8),
-                    inset 0 2px 6px rgba(255, 255, 255, 0.16),
-                    0 0 calc(10px + var(--ritmo) * 26px) #10b981;
-                transform: scale(calc(1 + var(--ritmo) * 0.04));
-                transition: transform 0.1s ease-out, box-shadow 0.14s ease-out;
-            "
-        >
-            ¡CLIC!
-        </button>
-    </div>
+    /* Halo de velocidad alrededor del botón (amarillo -> naranja -> rojo) */
+    #halo-velocidad-boton {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 174px;
+        height: 174px;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 1;
+        transform: translate(-50%, -50%) scale(calc(1 + var(--vel-nivel) * 0.24));
+        opacity: calc(0.15 + var(--vel-nivel) * 0.85);
+        border: 3px solid var(--glow-color);
+        box-shadow:
+            0 0 calc(10px + var(--vel-nivel) * 28px) var(--glow-color),
+            0 0 calc(20px + var(--vel-nivel) * 52px) var(--glow-color),
+            inset 0 0 calc(8px + var(--vel-nivel) * 18px) var(--glow-color);
+        transition: transform 0.12s ease-out, opacity 0.14s ease-out, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
 
-    <!-- Barra de Velocidad -->
-    <div style="
+    /* Botón principal con hundimiento real en PC y celular */
+    #btn-main-click {
+        position: relative;
+        z-index: 2;
+        width: 168px;
+        height: 168px;
+        border-radius: 50%;
+        border: 3px solid var(--glow-color);
+        background: radial-gradient(circle at 35% 25%, #10b981 0%, #065f46 58%, #022c22 100%);
+        color: #f0fdf4;
+        font-size: 1.65rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        user-select: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+        box-shadow:
+            0 12px 0 #022c22,
+            0 18px 32px rgba(0, 0, 0, 0.85),
+            0 0 calc(12px + var(--vel-nivel) * 34px) var(--glow-color),
+            inset 0 3px 8px rgba(255, 255, 255, 0.25);
+        transform: translateY(0) scale(calc(1 + var(--vel-nivel) * 0.035));
+        transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.08s ease, border-color 0.16s ease, filter 0.06s ease;
+    }
+
+    /* Efecto de hundimiento al presionar o mantener pulsado */
+    #btn-main-click:active,
+    #btn-main-click.hundido {
+        transform: translateY(7px) scale(0.91) !important;
+        filter: brightness(1.12);
+        box-shadow:
+            0 3px 0 #022c22,
+            0 6px 14px rgba(0, 0, 0, 0.9),
+            0 0 calc(18px + var(--vel-nivel) * 42px) var(--glow-color),
+            inset 0 6px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    #panel-velocidad-juego {
         background: #06080d;
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 12px;
         padding: 12px 14px;
-        margin-top: 6px;
+        margin-top: 8px;
         text-align: left;
-    ">
-        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 700;">
+    }
+
+    #panel-velocidad-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    #barra-velocidad-track {
+        width: 100%;
+        height: 11px;
+        background: #030407;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    #barra-velocidad-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background-color: #facc15;
+        transition: width 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    #panel-mis-clics-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 9px;
+    }
+</style>
+
+<div id="seccion-juego-principal">
+    <div id="juego-badge-superior">CONTADOR GLOBAL</div>
+
+    <div id="contador-global-box">
+        <div id="contador-global">0</div>
+    </div>
+
+    <div id="zona-boton-velocidad">
+        <div id="halo-velocidad-boton"></div>
+        <button type="button" id="btn-main-click" onclick="darClic()">¡CLIC!</button>
+    </div>
+
+    <div id="panel-velocidad-juego">
+        <div id="panel-velocidad-header">
             <span style="color: #94a3b8;">⚡ Ritmo de Clics:</span>
-            <span id="velocidad-texto" style="color: #34d399; font-variant-numeric: tabular-nums;">0 clics/s</span>
+            <span id="velocidad-texto" style="color: #facc15; font-variant-numeric: tabular-nums;">0 clics/s</span>
         </div>
-        <div style="
-            width: 100%;
-            height: 11px;
-            background: #030407;
-            border-radius: 999px;
-            overflow: hidden;
-            margin-top: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.09);
-        ">
-            <div id="barra-velocidad-fill" style="
-                height: 100%;
-                width: 0%;
-                border-radius: 999px;
-                background-color: #10b981;
-                transition: width 0.18s ease, background-color 0.25s ease, box-shadow 0.25s ease;
-            "></div>
+        <div id="barra-velocidad-track">
+            <div id="barra-velocidad-fill"></div>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 9px;">
+        <div id="panel-mis-clics-footer">
             <small style="color: #64748b; font-size: 0.72rem; font-weight: 600;">Mis Clics Totales:</small>
             <strong id="mis-clicks" style="color: #e2e8f0; font-size: 0.88rem; font-variant-numeric: tabular-nums;">0</strong>
         </div>
