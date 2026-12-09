@@ -213,214 +213,456 @@
     </div>
 </div>
 
-    <!-- SECCIÓN DE JUEGO PRINCIPAL -->
+    
+<!-- ==========================================
+     CENTRAL SANTUA - ARENA DE CLICS 3D
+========================================== -->
+
 <style>
+#seccion-juego-principal {
+    --neon-vel: 0;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    position: relative;
+    isolation: isolate;
+    padding: 22px 18px 18px;
+    margin-bottom: 18px;
+    text-align: center;
+    border-radius: 20px;
+    border: 1px solid rgba(147, 51, 234, .45);
+    background:
+        radial-gradient(ellipse at 50% 38%, rgba(88, 28, 135, .17), transparent 55%),
+        linear-gradient(165deg, #100a19 0%, #050309 75%, #030205 100%);
+    box-shadow:
+        0 20px 48px rgba(0,0,0,.8),
+        0 0 30px rgba(126,34,206,.13),
+        inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+/* DETALLE SUPERIOR */
+
+#juego-badge-superior {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 15px;
+    border-radius: 999px;
+    color: #e9d5ff;
+    background: rgba(126,34,206,.19);
+    border: 1px solid rgba(168,85,247,.45);
+    font-size: .69rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    box-shadow: 0 0 15px rgba(147,51,234,.12);
+}
+
+#juego-badge-superior::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c084fc;
+    box-shadow: 0 0 9px #a855f7;
+}
+
+/* CONTADOR */
+
+#contador-global-box {
+    width: min(100%, 360px);
+    box-sizing: border-box;
+    margin: 15px auto 8px;
+    padding: 15px 12px;
+    position: relative;
+    border-radius: 15px;
+    background: linear-gradient(180deg,#10091a,#050309);
+    border: 1px solid rgba(168,85,247,.3);
+    box-shadow:
+        inset 0 2px 8px rgba(0,0,0,.7),
+        inset 0 1px 0 rgba(255,255,255,.05),
+        0 10px 25px rgba(0,0,0,.55);
+    transition: border-color .15s, box-shadow .15s;
+}
+
+#contador-global-box.pulso-contador {
+    animation: pulsoPlacaContador 130ms ease-out;
+}
+
+@keyframes pulsoPlacaContador {
+    40% {
+        transform: scale(1.025);
+        border-color: #c084fc;
+        box-shadow: 0 0 25px rgba(168,85,247,.35);
+    }
+}
+
+#contador-global {
+    color: #f3e8ff;
+    font-size: clamp(2.1rem, 8vw, 3.4rem);
+    font-weight: 950;
+    line-height: 1.1;
+    letter-spacing: 1.5px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    text-shadow:
+        0 0 8px rgba(192,132,252,.6),
+        0 0 22px rgba(147,51,234,.45);
+}
+
+/* ARENA DEL BOTÓN */
+
+#zona-boton-velocidad {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: min(100%, 260px);
+    aspect-ratio: 1;
+    margin: 10px auto 14px;
+    border-radius: 50%;
+    isolation: isolate;
+    --neon-vel: 0;
+}
+
+/* AURA EXTERIOR */
+
+#zona-boton-velocidad::before {
+    content: "";
+    position: absolute;
+    width: 94%;
+    height: 94%;
+    border-radius: 50%;
+    border: 1px solid rgba(147,51,234,.15);
+    background: radial-gradient(circle,
+        rgba(126,34,206,.12),
+        rgba(80,15,110,.04) 48%,
+        transparent 72%);
+    box-shadow:
+        0 0 calc(15px + var(--neon-vel)*35px) rgba(147,51,234,.3),
+        inset 0 0 calc(15px + var(--neon-vel)*20px) rgba(147,51,234,.12);
+    transition: box-shadow .12s ease;
+}
+
+/* ANILLO ENERGÉTICO */
+
+#halo-neon-boton {
+    position: absolute;
+    width: 82%;
+    height: 82%;
+    border-radius: 50%;
+    z-index: 1;
+    pointer-events: none;
+    border: 2px solid rgba(168,85,247,.65);
+    box-shadow:
+        0 0 calc(12px + var(--neon-vel)*35px) rgba(147,51,234,.8),
+        0 0 calc(22px + var(--neon-vel)*50px) rgba(153,27,27,.5),
+        inset 0 0 20px rgba(126,34,206,.25);
+    transform: scale(calc(1 + var(--neon-vel)*.12));
+    opacity: calc(.55 + var(--neon-vel)*.45);
+    transition: transform .12s ease, opacity .12s ease, box-shadow .12s ease;
+}
+
+/* BOTÓN 3D */
+
+#btn-main-click {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    z-index: 3;
+    width: 68%;
+    height: 68%;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    outline: none;
+    border: 3px solid #b56aff;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    color: #fff;
+    font-size: clamp(1.35rem, 6vw, 1.8rem);
+    font-weight: 950;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+
+    background:
+        radial-gradient(circle at 35% 23%,
+            #7e35bb 0%,
+            #4c1d75 27%,
+            #29103f 60%,
+            #10071b 100%);
+
+    text-shadow:
+        0 2px 3px #000,
+        0 0 12px rgba(255,255,255,.3);
+
+    box-shadow:
+        0 13px 0 #160824,
+        0 17px 0 #09040f,
+        0 23px 35px rgba(0,0,0,.85),
+        0 0 20px rgba(147,51,234,.65),
+        0 0 12px rgba(153,27,27,.35),
+        inset 0 3px 7px rgba(255,255,255,.3),
+        inset 0 -9px 16px rgba(0,0,0,.55);
+
+    transform: translateY(0) scale(1);
+    transition:
+        transform 75ms cubic-bezier(.2,.8,.2,1),
+        box-shadow 75ms ease,
+        filter 100ms ease;
+}
+
+/* BRILLO SUPERIOR DEL BOTÓN */
+
+#btn-main-click::before {
+    content: "";
+    position: absolute;
+    top: 8%;
+    left: 18%;
+    width: 42%;
+    height: 17%;
+    border-radius: 50%;
+    background: linear-gradient(180deg,
+        rgba(255,255,255,.28),
+        rgba(255,255,255,0));
+    filter: blur(3px);
+    pointer-events: none;
+}
+
+/* BORDE INTERIOR */
+
+#btn-main-click::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+/* HUNDIMIENTO FÍSICO */
+
+#btn-main-click:active,
+#btn-main-click.is-pressed {
+    transform: translateY(11px) scale(.93);
+    box-shadow:
+        0 2px 0 #160824,
+        0 4px 0 #09040f,
+        0 8px 15px rgba(0,0,0,.9),
+        0 0 32px rgba(192,132,252,.85),
+        0 0 22px rgba(185,28,28,.65),
+        inset 0 8px 17px rgba(0,0,0,.8);
+    filter: brightness(1.2);
+}
+
+/* REBOTE AL SOLTAR */
+
+#btn-main-click.anim-golpe-clic {
+    animation: golpeYReboteBoton 155ms cubic-bezier(.22,1,.36,1);
+}
+
+@keyframes golpeYReboteBoton {
+    0% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(11px) scale(.92); }
+    72% { transform: translateY(-4px) scale(1.045); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+/* MODO CLICS RÁPIDOS */
+
+#seccion-juego-principal.rapid-fire #btn-main-click {
+    border-color: #d8a4ff;
+    filter: brightness(1.15);
+    box-shadow:
+        0 13px 0 #160824,
+        0 17px 0 #09040f,
+        0 23px 35px rgba(0,0,0,.8),
+        0 0 25px rgba(168,85,247,.95),
+        0 0 42px rgba(185,28,28,.7),
+        inset 0 3px 8px rgba(255,255,255,.35);
+}
+
+#seccion-juego-principal.rapid-fire #halo-neon-boton {
+    animation: haloEnergia .55s ease-in-out infinite alternate;
+    border-color: #d8a4ff;
+}
+
+#seccion-juego-principal.rapid-fire #contador-global {
+    text-shadow:
+        0 0 10px #c084fc,
+        0 0 25px #9333ea,
+        0 0 35px rgba(185,28,28,.5);
+}
+
+@keyframes haloEnergia {
+    from {
+        transform: scale(1);
+        opacity: .7;
+    }
+    to {
+        transform: scale(1.12);
+        opacity: 1;
+    }
+}
+
+/* DESTELLO AL HACER CLIC */
+
+#zona-boton-velocidad.flash-click::after {
+    content: "";
+    position: absolute;
+    z-index: 4;
+    width: 68%;
+    height: 68%;
+    border: 3px solid rgba(216,180,254,.9);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: ondaClick .32s ease-out forwards;
+}
+
+@keyframes ondaClick {
+    0% {
+        transform: scale(.8);
+        opacity: .9;
+    }
+    100% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+}
+
+/* PANEL DE VELOCIDAD */
+
+#panel-velocidad-juego {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 13px 15px;
+    margin-top: 7px;
+    border-radius: 13px;
+    background: linear-gradient(145deg,#0b0811,#040307);
+    border: 1px solid rgba(168,85,247,.2);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.04),
+        0 8px 20px rgba(0,0,0,.4);
+    text-align: left;
+}
+
+#panel-velocidad-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: .8rem;
+    font-weight: 800;
+}
+
+#velocidad-texto {
+    color: #c084fc;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-shadow: 0 0 9px rgba(168,85,247,.45);
+}
+
+/* BARRA */
+
+#barra-velocidad-track {
+    width: 100%;
+    height: 11px;
+    margin-top: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #020205;
+    border: 1px solid rgba(255,255,255,.1);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.8);
+}
+
+#barra-velocidad-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,#7e22ce,#a855f7,#991b1b);
+    box-shadow: 0 0 12px rgba(147,51,234,.65);
+    transition: width .12s linear, box-shadow .15s ease;
+}
+
+/* MIS CLICS */
+
+#panel-mis-clics-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 11px;
+}
+
+#mis-clicks {
+    color: #f3e8ff;
+    font-size: .9rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+/* CELULARES */
+
+@media (max-width: 480px) {
     #seccion-juego-principal {
-        background: linear-gradient(165deg, #09070d 0%, #040307 100%);
-        border: 1px solid rgba(147, 51, 234, 0.35);
-        border-radius: 18px;
-        padding: 22px 18px;
-        margin-bottom: 18px;
-        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.92), 0 0 28px rgba(126, 34, 206, 0.14);
-        text-align: center;
-        position: relative;
+        padding: 18px 12px 14px;
+        border-radius: 16px;
     }
 
-    #juego-badge-superior {
-        display: inline-block;
-        font-size: 0.7rem;
-        letter-spacing: 2px;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: #d8b4fe;
-        background: rgba(126, 34, 206, 0.18);
-        border: 1px solid rgba(168, 85, 247, 0.38);
-        padding: 4px 12px;
-        border-radius: 999px;
+    #zona-boton-velocidad {
+        width: min(100%, 235px);
+        margin-top: 12px;
     }
 
     #contador-global-box {
-        margin: 12px auto 6px;
-        padding: 12px 18px;
-        max-width: 340px;
-        background: linear-gradient(180deg, #0c0814 0%, #040307 100%);
-        border: 1px solid rgba(168, 85, 247, 0.22);
-        border-radius: 14px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(0, 0, 0, 0.8);
-    }
-
-    #contador-global-box.pulso-contador {
-        animation: pulsoPlacaContador 110ms cubic-bezier(0.2, 0.9, 0.3, 1);
-    }
-
-    @keyframes pulsoPlacaContador {
-        0%   { transform: scale(1); border-color: rgba(168, 85, 247, 0.22); }
-        45%  { transform: scale(1.035); border-color: rgba(192, 132, 252, 0.75); }
-        100% { transform: scale(1); border-color: rgba(168, 85, 247, 0.22); }
-    }
-
-    #contador-global {
-        font-size: 3.1rem;
-        font-weight: 900;
-        line-height: 1.05;
-        letter-spacing: 1px;
-        font-variant-numeric: tabular-nums;
-        color: #f3e8ff;
-        text-shadow: 0 0 18px rgba(147, 51, 234, 0.5);
-    }
-
-    /* Arena con intensidad neón controlada por velocidad (0 a 1) */
-    #zona-boton-velocidad {
-        --neon-vel: 0;
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 14px auto 12px;
-        width: 228px;
-        height: 228px;
-        border-radius: 50%;
-    }
-
-    /* Halo neón violeta / rojo oscuro alrededor del botón */
-    #halo-neon-boton {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 176px;
-        height: 176px;
-        border-radius: 50%;
-        pointer-events: none;
-        z-index: 1;
-        transform: translate(-50%, -50%) scale(calc(1 + var(--neon-vel) * 0.26));
-        opacity: calc(0.25 + var(--neon-vel) * 0.75);
-        border: 2px solid #9333ea;
-        box-shadow:
-            0 0 calc(14px + var(--neon-vel) * 34px) rgba(147, 51, 234, 0.8),
-            0 0 calc(26px + var(--neon-vel) * 62px) rgba(153, 27, 27, 0.6),
-            inset 0 0 calc(8px + var(--neon-vel) * 20px) rgba(126, 34, 206, 0.5);
-        transition: transform 0.1s ease-out, opacity 0.12s ease-out, box-shadow 0.12s ease-out;
-    }
-
-    /* Botón oscuro con base 3D */
-    #btn-main-click {
-        position: relative;
-        z-index: 2;
-        width: 168px;
-        height: 168px;
-        border-radius: 50%;
-        border: 3px solid #a855f7;
-        background: radial-gradient(circle at 35% 25%, #4c1d95 0%, #1e0836 58%, #090312 100%);
-        color: #f5f3ff;
-        font-size: 1.65rem;
-        font-weight: 900;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        cursor: pointer;
-        user-select: none;
-        touch-action: manipulation;
-        -webkit-tap-highlight-color: transparent;
-        margin: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
-        box-shadow:
-            0 11px 0 #120422,
-            0 18px 34px rgba(0, 0, 0, 0.92),
-            0 0 calc(14px + var(--neon-vel) * 42px) rgba(147, 51, 234, 0.8),
-            0 0 calc(8px + var(--neon-vel) * 28px) rgba(185, 28, 28, 0.5),
-            inset 0 2px 6px rgba(255, 255, 255, 0.18);
-        transform: translateY(0) scale(1);
-    }
-
-    /* Animación corta de hundimiento + rebote que siempre se completa en 115ms */
-    #btn-main-click.anim-golpe-clic {
-        animation: golpeYReboteBoton 115ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes golpeYReboteBoton {
-        0% {
-            transform: translateY(0) scale(1);
-            box-shadow:
-                0 11px 0 #120422,
-                0 18px 34px rgba(0, 0, 0, 0.92),
-                0 0 18px rgba(147, 51, 234, 0.8),
-                inset 0 2px 6px rgba(255, 255, 255, 0.18);
-        }
-        42% {
-            transform: translateY(9px) scale(0.89);
-            box-shadow:
-                0 2px 0 #120422,
-                0 5px 12px rgba(0, 0, 0, 0.96),
-                0 0 34px rgba(192, 132, 252, 0.95),
-                0 0 22px rgba(185, 28, 28, 0.75),
-                inset 0 8px 16px rgba(0, 0, 0, 0.85);
-        }
-        76% {
-            transform: translateY(-3px) scale(1.045);
-            box-shadow:
-                0 13px 0 #120422,
-                0 21px 36px rgba(0, 0, 0, 0.9),
-                0 0 28px rgba(168, 85, 247, 0.9),
-                inset 0 3px 8px rgba(255, 255, 255, 0.25);
-        }
-        100% {
-            transform: translateY(0) scale(1);
-            box-shadow:
-                0 11px 0 #120422,
-                0 18px 34px rgba(0, 0, 0, 0.92),
-                0 0 18px rgba(147, 51, 234, 0.8),
-                inset 0 2px 6px rgba(255, 255, 255, 0.18);
-        }
+        padding: 13px 8px;
     }
 
     #panel-velocidad-juego {
-        background: #050409;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 12px 14px;
-        margin-top: 8px;
-        text-align: left;
+        padding: 11px;
     }
 
-    #panel-velocidad-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 0.8rem;
-        font-weight: 700;
+    #btn-main-click {
+        border-width: 2px;
     }
+}
 
-    #barra-velocidad-track {
-        width: 100%;
-        height: 11px;
-        background: #020205;
-        border-radius: 999px;
-        overflow: hidden;
-        margin-top: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.09);
-    }
+/* PC Y MOUSE */
 
-    #barra-velocidad-fill {
-        height: 100%;
-        width: 0%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #7e22ce 0%, #991b1b 100%);
-        box-shadow: 0 0 12px rgba(147, 51, 234, 0.5);
-        transition: width 0.12s ease, box-shadow 0.14s ease;
+@media (hover: hover) and (pointer: fine) {
+    #btn-main-click:hover {
+        filter: brightness(1.15);
+        border-color: #d8b4fe;
     }
+}
 
-    #panel-mis-clics-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 9px;
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+    #seccion-juego-principal *,
+    #seccion-juego-principal *::before,
+    #seccion-juego-principal *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
     }
+}
 </style>
 
 <div id="seccion-juego-principal">
-    <div id="juego-badge-superior">CONTADOR GLOBAL</div>
+
+    <div id="juego-badge-superior">
+        CONTADOR GLOBAL
+    </div>
 
     <div id="contador-global-box">
         <div id="contador-global">0</div>
@@ -428,23 +670,126 @@
 
     <div id="zona-boton-velocidad">
         <div id="halo-neon-boton"></div>
-        <button type="button" id="btn-main-click" onclick="darClic()">¡CLIC!</button>
+
+        <button
+            type="button"
+            id="btn-main-click"
+            onclick="darClic()"
+            aria-label="Realizar un clic en el juego">
+            ¡CLIC!
+        </button>
     </div>
 
     <div id="panel-velocidad-juego">
+
         <div id="panel-velocidad-header">
-            <span style="color: #94a3b8;">⚡ Ritmo de Clics:</span>
-            <span id="velocidad-texto" style="color: #c084fc; font-variant-numeric: tabular-nums;">0 clics/s</span>
+            <span style="color:#94a3b8;">
+                ⚡ Ritmo de Clics:
+            </span>
+
+            <span id="velocidad-texto">
+                0 clics/s
+            </span>
         </div>
+
         <div id="barra-velocidad-track">
             <div id="barra-velocidad-fill"></div>
         </div>
+
         <div id="panel-mis-clics-footer">
-            <small style="color: #64748b; font-size: 0.72rem; font-weight: 600;">Mis Clics Totales:</small>
-            <strong id="mis-clicks" style="color: #e2e8f0; font-size: 0.88rem; font-variant-numeric: tabular-nums;">0</strong>
+            <small style="color:#94a3b8;font-size:.75rem;font-weight:700;">
+                MIS CLICS TOTALES
+            </small>
+
+            <strong id="mis-clicks">0</strong>
         </div>
+
     </div>
 </div>
+
+<!-- EFECTOS VISUALES DEL BOTÓN -->
+<script>
+(function () {
+    const boton = document.getElementById('btn-main-click');
+    const zona = document.getElementById('zona-boton-velocidad');
+    const seccion = document.getElementById('seccion-juego-principal');
+
+    if (!boton || !zona || !seccion) return;
+
+    let tiempos = [];
+    let temporizador = null;
+    let ultimoGolpe = 0;
+
+    // Hundimiento táctil y con mouse
+    boton.addEventListener('pointerdown', function () {
+        boton.classList.add('is-pressed');
+    });
+
+    function soltarBoton() {
+        boton.classList.remove('is-pressed');
+    }
+
+    window.addEventListener('pointerup', soltarBoton);
+    window.addEventListener('pointercancel', soltarBoton);
+    window.addEventListener('blur', soltarBoton);
+
+    // Efectos al completar cada clic
+    boton.addEventListener('click', function () {
+        const ahora = performance.now();
+
+        // Animación de rebote
+        boton.classList.remove('anim-golpe-clic');
+        void boton.offsetWidth;
+        boton.classList.add('anim-golpe-clic');
+
+        // Destello exterior
+        zona.classList.remove('flash-click');
+        void zona.offsetWidth;
+        zona.classList.add('flash-click');
+
+        // Medición de velocidad visual local
+        tiempos.push(ahora);
+        tiempos = tiempos.filter(t => ahora - t < 1000);
+
+        const velocidad = tiempos.length;
+
+        // Intensidad progresiva de luces
+        const intensidad = Math.min(velocidad / 15, 1);
+        seccion.style.setProperty('--neon-vel', intensidad);
+        zona.style.setProperty('--neon-vel', intensidad);
+
+        // Activar modo de velocidad alta
+        if (velocidad >= 7) {
+            seccion.classList.add('rapid-fire');
+        } else {
+            seccion.classList.remove('rapid-fire');
+        }
+
+        clearTimeout(temporizador);
+
+        temporizador = setTimeout(() => {
+            seccion.classList.remove('rapid-fire');
+            seccion.style.setProperty('--neon-vel', '0');
+            zona.style.setProperty('--neon-vel', '0');
+            tiempos = [];
+        }, 1100);
+    });
+
+    boton.addEventListener('animationend', function (e) {
+        if (e.animationName === 'golpeYReboteBoton') {
+            boton.classList.remove('anim-golpe-clic');
+        }
+    });
+
+    zona.addEventListener('animationend', function (e) {
+        if (e.animationName === 'ondaClick') {
+            zona.classList.remove('flash-click');
+        }
+    });
+
+})();
+</script>
+
 
     <!-- MURO DE DONANTES & CLICS PREMIADOS -->
     <div class="card" style="border: 2px solid #ff007f; box-shadow: 0 0 20px rgba(255, 0, 127, 0.15);">
