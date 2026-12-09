@@ -1599,12 +1599,13 @@ app.post('/api/admin/reiniciar-global', async (req, res) => {
     }
 });
 
-// 2. Reiniciar SOLO el ranking de clics de los usuarios
+// 2. Reiniciar el ranking de clics de los usuarios Y vaciar el historial de clics
 app.post('/api/admin/reiniciar-usuarios', async (req, res) => {
     try {
         await ClickUser.updateMany({}, { totalClicks: 0 });
-        console.log("🔄 ADMIN: Clics de todos los usuarios reiniciados a 0.");
-        res.json({ success: true, message: "Ranking de usuarios puesto en 0 con éxito." });
+        await HistorialClick.deleteMany({}); // <-- Cambiá HistorialClick si tu modelo se llama distinto
+        console.log("🔄 ADMIN: Clics de usuarios y historial reiniciados a 0.");
+        res.json({ success: true, message: "Ranking de usuarios e historial puestos en 0 con éxito." });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
     }

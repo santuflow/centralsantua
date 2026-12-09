@@ -1393,6 +1393,7 @@ async function guardarAnunciosEnNube(anuncios) {
             const res = await fetch(endpoint, { method: 'POST' });
             const data = await res.json();
             if (data.success) {
+                await loadData();
                 alert("✅ " + data.message);
             } else {
                 alert("❌ Error al procesar la solicitud.");

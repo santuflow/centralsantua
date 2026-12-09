@@ -1432,6 +1432,22 @@ let filtroModalHistorial = null;
         cargarModalHistorial();
     }
 
+    function limpiarVistaHistorialLocal() {
+        const cont = document.getElementById('modal-lista-historial');
+        const sub = document.getElementById('modal-historial-subtitulo');
+        const badgeBtn = document.getElementById('btn-historial-badge');
+
+        if (cont) {
+            cont.innerHTML = `<p style="color:#777; text-align:center; font-size:0.85rem; padding:24px 0;">Historial vacío (0 clics).</p>`;
+        }
+        if (sub) {
+            sub.textContent = '0 clics registrados';
+        }
+        if (badgeBtn) {
+            badgeBtn.textContent = '0 clics';
+        }
+    }
+
     async function cargarModalHistorial() {
         const cont = document.getElementById('modal-lista-historial');
         const sub = document.getElementById('modal-historial-subtitulo');
@@ -1451,9 +1467,7 @@ let filtroModalHistorial = null;
             const data = await res.json();
 
             if (!data.success || !data.items || data.items.length === 0) {
-                cont.innerHTML = `<p style="color:#777; text-align:center; font-size:0.85rem; padding:24px 0;">No hay clics registrados en el historial.</p>`;
-                if (sub) sub.textContent = 'Sin registros aún';
-                if (badgeBtn) badgeBtn.textContent = '0 clics';
+                limpiarVistaHistorialLocal();
                 return;
             }
 
