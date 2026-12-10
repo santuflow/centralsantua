@@ -2,136 +2,399 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Zona Roja — Prueba Lorencia RPG</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Zona Roja — Lorencia RPG Mobile</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body, html {
-      width: 100%; height: 100%; overflow: hidden;
-      background: #0b0e14; font-family: 'Segoe UI', system-ui, sans-serif; color: #f1f5f9;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
-    canvas#game { display: block; width: 100vw; height: 100vh; }
 
-    /* BARRAS SUPERIORES DE VIDA Y ENERGÍA */
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0e14;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f1f5f9;
+      touch-action: none;
+    }
+
+    canvas#game {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+
+    /* BARRAS SUPERIORES COMPACTAS */
     .vitals-box {
-      position: fixed; top: 12px; left: 12px; z-index: 15;
-      background: rgba(12, 16, 24, 0.88); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 12px; padding: 10px 12px; width: 235px; backdrop-filter: blur(8px);
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      z-index: 20;
+      background: rgba(12, 16, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 10px;
+      width: 176px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
     }
-    .vital-row { margin-bottom: 7px; }
+
+    .vital-row { margin-bottom: 5px; }
     .vital-row:last-child { margin-bottom: 0; }
-    .vital-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 3px; }
-    .bar-bg { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden; }
-    .bar-hp { height: 100%; background: linear-gradient(90deg, #dc2626, #ef4444); width: 100%; transition: width 0.15s; }
-    .bar-mp { height: 100%; background: linear-gradient(90deg, #2563eb, #38bdf8); width: 100%; transition: width 0.15s; }
-    .bar-xp { height: 100%; background: linear-gradient(90deg, #d97706, #facc15); width: 0%; transition: width 0.15s; }
 
-    /* HUD CENTRO SUPERIOR */
+    .vital-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-bottom: 2px;
+      gap: 4px;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bar-hp { height: 100%; background: linear-gradient(90deg, #dc2626, #ef4444); width: 100%; transition: width 0.12s; }
+    .bar-mp { height: 100%; background: linear-gradient(90deg, #2563eb, #38bdf8); width: 100%; transition: width 0.12s; }
+    .bar-xp { height: 100%; background: linear-gradient(90deg, #d97706, #facc15); width: 0%; transition: width 0.12s; }
+
+    /* HUD SUPERIOR CENTRAL / DERECHA */
     .hud-top {
-      position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 15;
-      background: rgba(12, 16, 24, 0.88); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 12px; padding: 8px 16px; display: flex; gap: 14px; align-items: center;
-      font-size: 13px; backdrop-filter: blur(8px);
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 194px;
+      z-index: 20;
+      background: rgba(12, 16, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      backdrop-filter: blur(8px);
     }
-    .hud-top strong { color: #f87171; }
+
+    .hud-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-title-row strong {
+      color: #f87171;
+      font-size: 11.5px;
+      letter-spacing: 0.3px;
+    }
+
+    .hud-coords {
+      font-family: monospace;
+      font-size: 10.5px;
+      color: #7dd3fc;
+    }
+
     .pts-badge {
-      background: #f59e0b; color: #111827; font-weight: 800;
-      padding: 2px 7px; border-radius: 999px; font-size: 11px;
+      background: #f59e0b;
+      color: #111827;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
     }
 
-    /* BOTONES DE MENÚ (INVENTARIO Y STATS) */
+    /* BOTONES INVENTARIO Y STATS */
     .menu-buttons {
-      position: fixed; top: 162px; left: 12px; z-index: 15; display: flex; gap: 8px;
+      position: fixed;
+      top: calc(max(10px, env(safe-area-inset-top)) + 116px);
+      left: max(10px, env(safe-area-inset-left));
+      z-index: 20;
+      display: flex;
+      gap: 6px;
     }
-    .menu-btn {
-      background: rgba(20, 27, 40, 0.92); border: 1px solid rgba(255,255,255,0.2);
-      color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
-      cursor: pointer; display: flex; align-items: center; gap: 5px;
-    }
-    .menu-btn:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
 
-    /* VENTANAS FLOTANTES: INVENTARIO Y STATS */
+    .menu-btn {
+      background: rgba(20, 27, 40, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      touch-action: manipulation;
+    }
+
+    .menu-btn:active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    /* PANELES FLOTANTES */
     .panel {
-      display: none; position: fixed; top: 205px; left: 12px; width: 310px; max-height: 62vh;
-      overflow-y: auto; z-index: 25; background: rgba(13, 18, 28, 0.96);
-      border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 14px;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.65); backdrop-filter: blur(10px);
+      display: none;
+      position: fixed;
+      top: calc(max(10px, env(safe-area-inset-top)) + 154px);
+      left: max(10px, env(safe-area-inset-left));
+      width: min(310px, calc(100vw - 20px));
+      max-height: 52vh;
+      overflow-y: auto;
+      z-index: 35;
+      background: rgba(13, 18, 28, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(10px);
+      touch-action: pan-y;
     }
+
     .panel.open { display: block; }
+
     .panel-header {
-      display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 7px;
+      margin-bottom: 9px;
     }
-    .panel-header h3 { font-size: 15px; color: #fbbf24; }
-    .close-btn { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; }
+
+    .panel-header h3 { font-size: 14px; color: #fbbf24; }
+    .close-btn {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: #e2e8f0;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+    }
 
     /* INVENTARIO */
-    .inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
     .inv-slot {
-      aspect-ratio: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      position: relative; cursor: pointer; font-size: 24px;
+      aspect-ratio: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      font-size: 22px;
     }
-    .inv-slot:hover { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
+
+    .inv-slot:active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.18); }
     .inv-qty {
-      position: absolute; bottom: 3px; right: 5px; font-size: 11px; font-weight: 800;
-      color: #e2e8f0; text-shadow: 0 1px 2px #000;
+      position: absolute;
+      bottom: 2px;
+      right: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      text-shadow: 0 1px 2px #000;
     }
-    .inv-info { font-size: 12px; color: #cbd5e1; min-height: 36px; line-height: 1.35; }
+
+    .inv-info {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      min-height: 32px;
+      line-height: 1.35;
+    }
 
     /* STATS */
     .stat-item {
-      display: flex; justify-content: space-between; align-items: center;
-      background: rgba(255,255,255,0.04); padding: 8px 10px; border-radius: 9px; margin-bottom: 7px;
-      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 7px 9px;
+      border-radius: 9px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
     }
+
     .stat-val { font-weight: 800; color: #38bdf8; margin-right: 8px; }
     .stat-plus {
-      background: #16a34a; border: none; color: #fff; font-weight: 800;
-      width: 26px; height: 26px; border-radius: 7px; cursor: pointer; font-size: 15px;
+      background: #16a34a;
+      border: none;
+      color: #fff;
+      font-weight: 800;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 16px;
     }
     .stat-plus:disabled { background: #334155; opacity: 0.45; cursor: not-allowed; }
-    .stat-desc { font-size: 11px; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
+    .stat-desc { font-size: 11px; color: #94a3b8; margin-top: 6px; line-height: 1.35; }
 
-    /* CONTROLES DIRECCIONALES (8 DIRECCIONES) */
-    .controls {
-      position: fixed; bottom: 20px; left: 20px; width: 148px; height: 148px; z-index: 15;
-      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px;
+    /* JOYSTICK ANALÓGICO IZQUIERDO (MULTI-TOUCH) */
+    .joystick-zone {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 48vw;
+      height: 46vh;
+      z-index: 18;
+      touch-action: none;
     }
-    .dir-btn {
-      background: rgba(15, 20, 30, 0.82); border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 11px; color: #fff; font-size: 17px; display: flex; align-items: center;
-      justify-content: center; cursor: pointer; touch-action: none;
-    }
-    .dir-btn.pressed, .dir-btn:active { background: rgba(56, 189, 248, 0.5); border-color: #38bdf8; }
-    .dir-center { background: rgba(255,255,255,0.03); border: none; font-size: 10px; color: #64748b; pointer-events: none; }
 
-    /* BOTONES DE ACCIÓN DERECHA (ATACAR + IMPULSO) */
+    .joystick-base {
+      position: fixed;
+      left: max(22px, env(safe-area-inset-left));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.58);
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      z-index: 18;
+      transition: transform 0.05s linear;
+    }
+
+    .joystick-stick {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #7dd3fc, #0284c7);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.55);
+      transform: translate(0px, 0px);
+    }
+
+    /* BOTONES DERECHOS (IMPULSO + ATACAR) */
     .action-pad {
-      position: fixed; bottom: 24px; right: 22px; z-index: 15;
-      display: flex; align-items: flex-end; gap: 12px;
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 22;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      touch-action: none;
     }
-    .dash-btn {
-      width: 66px; height: 66px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7);
-      border: 2px solid rgba(255,255,255,0.35); color: #fff; font-weight: 800; font-size: 11px;
-      cursor: pointer; touch-action: none; box-shadow: 0 6px 18px rgba(2,132,199,0.45);
-    }
-    .atk-btn {
-      width: 86px; height: 86px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #f87171, #b91c1c);
-      border: 3px solid rgba(255,255,255,0.4); color: #fff; font-weight: 900; font-size: 13px;
-      cursor: pointer; touch-action: none; box-shadow: 0 8px 24px rgba(185,28,28,0.55);
-    }
-    .atk-btn:active, .dash-btn:active { transform: scale(0.93); }
-    .cooldown { opacity: 0.45; }
 
-    /* LOG DE EVENTOS ABAJO AL CENTRO */
+    .dash-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0369a1);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      color: #fff;
+      font-weight: 800;
+      font-size: 10.5px;
+      line-height: 1.15;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 6px 18px rgba(3, 105, 161, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .atk-btn {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f87171, #b91c1c);
+      border: 3px solid rgba(255, 255, 255, 0.5);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12.5px;
+      line-height: 1.15;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 8px 24px rgba(185, 28, 28, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .atk-btn.active-touch, .dash-btn.active-touch {
+      transform: scale(0.92);
+      filter: brightness(1.15);
+    }
+
+    .cooldown { opacity: 0.48; }
+
+    /* LOG DE EVENTOS */
     .toast-log {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 12;
-      background: rgba(12, 16, 24, 0.82); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 10px; padding: 6px 14px; font-size: 12px; color: #e2e8f0;
-      pointer-events: none; white-space: nowrap; max-width: 55vw; overflow: hidden; text-overflow: ellipsis;
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      background: rgba(12, 16, 24, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-size: 11px;
+      color: #e2e8f0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 44vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* AJUSTES ESPECÍFICOS PARA PANTALLAS CHICAS / CELULARES */
+    @media (max-width: 640px) {
+      .vitals-box {
+        width: 152px;
+        padding: 6px 8px;
+      }
+      .hud-top {
+        left: 170px;
+        padding: 5px 8px;
+      }
+      .menu-buttons {
+        top: calc(max(10px, env(safe-area-inset-top)) + 104px);
+      }
+      .panel {
+        top: calc(max(10px, env(safe-area-inset-top)) + 140px);
+      }
+      .toast-log {
+        bottom: auto;
+        top: calc(max(10px, env(safe-area-inset-top)) + 104px);
+        left: auto;
+        right: max(10px, env(safe-area-inset-right));
+        transform: none;
+        max-width: 46vw;
+      }
     }
   </style>
 </head>
@@ -140,32 +403,32 @@
   <!-- Vida, Energía y Experiencia -->
   <div class="vitals-box">
     <div class="vital-row">
-      <div class="vital-label"><span>❤️ VIDA</span><span id="hpText">100 / 100</span></div>
+      <div class="vital-label"><span>❤️ VIDA</span><span id="hpText">100/100</span></div>
       <div class="bar-bg"><div class="bar-hp" id="hpBar"></div></div>
     </div>
     <div class="vital-row">
-      <div class="vital-label"><span>⚡ ENERGÍA</span><span id="mpText">100 / 100</span></div>
+      <div class="vital-label"><span>⚡ ENERGÍA</span><span id="mpText">100/100</span></div>
       <div class="bar-bg"><div class="bar-mp" id="mpBar"></div></div>
     </div>
     <div class="vital-row">
-      <div class="vital-label"><span>✨ NIVEL <span id="lvlText">1</span></span><span id="xpText">0 / 100 XP</span></div>
+      <div class="vital-label"><span>✨ NV.<span id="lvlText">1</span></span><span id="xpText">0/100</span></div>
       <div class="bar-bg"><div class="bar-xp" id="xpBar"></div></div>
     </div>
   </div>
 
-  <!-- HUD Central -->
+  <!-- HUD Superior -->
   <div class="hud-top">
-    <div><strong>LORENCIA RPG</strong></div>
-    <div id="coordsDisplay" style="font-family:monospace;color:#7dd3fc;">X:60 Y:66</div>
-    <button class="menu-btn" id="openStatsTop" style="padding:4px 9px;">
-      📊 Stats <span class="pts-badge" id="ptsBadgeTop">0 pts</span>
-    </button>
+    <div class="hud-title-row">
+      <strong>LORENCIA</strong>
+      <span class="pts-badge" id="ptsBadgeTop" style="cursor:pointer;">+6 pts</span>
+    </div>
+    <div class="hud-coords" id="coordsDisplay">X:60 Y:66</div>
   </div>
 
   <!-- Botones Inventario y Stats -->
   <div class="menu-buttons">
-    <button class="menu-btn" id="btnInv">🎒 Inventario [I]</button>
-    <button class="menu-btn" id="btnStats">💪 Stats [C]</button>
+    <button class="menu-btn" id="btnInv">🎒 Inv</button>
+    <button class="menu-btn" id="btnStats">💪 Stats</button>
   </div>
 
   <!-- Panel Inventario -->
@@ -175,18 +438,18 @@
       <button class="close-btn" data-close="panelInv">✕</button>
     </div>
     <div class="inv-grid" id="invGrid"></div>
-    <div class="inv-info" id="invInfo">Tocá un ítem para usarlo o ver qué hace.</div>
+    <div class="inv-info" id="invInfo">Tocá un ítem para usarlo.</div>
   </div>
 
   <!-- Panel Stats -->
   <div class="panel" id="panelStats">
     <div class="panel-header">
-      <h3>💪 ATRIBUTOS (<span id="statPtsLeft">0</span> libres)</h3>
+      <h3>💪 STATS (<span id="statPtsLeft">0</span> pts)</h3>
       <button class="close-btn" data-close="panelStats">✕</button>
     </div>
 
     <div class="stat-item">
-      <div><strong>⚔️ Fuerza</strong> <span style="color:#94a3b8;font-size:11px;">(Daño)</span></div>
+      <div><strong>⚔️ Fuerza</strong> <span style="color:#94a3b8;font-size:10.5px;">(Daño)</span></div>
       <div>
         <span class="stat-val" id="valStr">10</span>
         <button class="stat-plus" data-stat="str">+</button>
@@ -194,7 +457,7 @@
     </div>
 
     <div class="stat-item">
-      <div><strong>🏹 Agilidad</strong> <span style="color:#94a3b8;font-size:11px;">(Vel / Esquive / Atk)</span></div>
+      <div><strong>🏹 Agilidad</strong> <span style="color:#94a3b8;font-size:10.5px;">(Vel/Atk)</span></div>
       <div>
         <span class="stat-val" id="valAgi">10</span>
         <button class="stat-plus" data-stat="agi">+</button>
@@ -202,7 +465,7 @@
     </div>
 
     <div class="stat-item">
-      <div><strong>🛡️ Vitalidad</strong> <span style="color:#94a3b8;font-size:11px;">(Vida / Defensa)</span></div>
+      <div><strong>🛡️ Vitalidad</strong> <span style="color:#94a3b8;font-size:10.5px;">(Vida/Def)</span></div>
       <div>
         <span class="stat-val" id="valVit">10</span>
         <button class="stat-plus" data-stat="vit">+</button>
@@ -210,40 +473,31 @@
     </div>
 
     <div class="stat-item">
-      <div><strong>🔮 Energía</strong> <span style="color:#94a3b8;font-size:11px;">(Energía / Poder)</span></div>
+      <div><strong>🔮 Energía</strong> <span style="color:#94a3b8;font-size:10.5px;">(MP/Poder)</span></div>
       <div>
         <span class="stat-val" id="valEne">10</span>
         <button class="stat-plus" data-stat="ene">+</button>
       </div>
     </div>
 
-    <div class="stat-desc">
-      Subí de nivel matando monstruos en los spots de afuera para ganar +3 puntos.
-    </div>
+    <div class="stat-desc">Subí de nivel en los spots exteriores para ganar +3 puntos.</div>
   </div>
 
   <canvas id="game"></canvas>
 
-  <!-- Pad direccional -->
-  <div class="controls" id="dpad">
-    <button class="dir-btn" data-dx="-1" data-dy="-1">↖</button>
-    <button class="dir-btn" data-dx="0"  data-dy="-1">▲</button>
-    <button class="dir-btn" data-dx="1"  data-dy="-1">↗</button>
-    <button class="dir-btn" data-dx="-1" data-dy="0">◀</button>
-    <div class="dir-btn dir-center">DIR</div>
-    <button class="dir-btn" data-dx="1"  data-dy="0">▶</button>
-    <button class="dir-btn" data-dx="-1" data-dy="1">↙</button>
-    <button class="dir-btn" data-dx="0"  data-dy="1">▼</button>
-    <button class="dir-btn" data-dx="1"  data-dy="1">↘</button>
+  <!-- Zona y Joystick Analógico Izquierdo -->
+  <div class="joystick-zone" id="joystickZone"></div>
+  <div class="joystick-base" id="joystickBase">
+    <div class="joystick-stick" id="joystickStick"></div>
   </div>
 
-  <!-- Botones Impulso y Ataque -->
+  <!-- Controles Derechos (Impulso y Ataque) -->
   <div class="action-pad">
-    <button class="dash-btn" id="dashBtn">IMPULSO<br>(SHIFT)</button>
-    <button class="atk-btn" id="atkBtn">ATACAR<br>(F / CLIC)</button>
+    <button class="dash-btn" id="dashBtn">IMPULSO</button>
+    <button class="atk-btn" id="atkBtn">ATACAR</button>
   </div>
 
-  <div class="toast-log" id="toastLog">Salí de la plaza central hacia los spots de monstruos.</div>
+  <div class="toast-log" id="toastLog">Usá el joystick izquierdo y atacá con la derecha.</div>
 
 <script>
 (() => {
@@ -338,7 +592,6 @@
       }
     }
 
-    // Limpiar zona de inicio
     for (let y = 64; y <= 68; y++) {
       for (let x = 58; x <= 62; x++) map[y][x] = 1;
     }
@@ -391,7 +644,7 @@
   for (let t = 0; t <= 7; t++) textures[t] = crearTextura(t);
 
   // =========================================================
-  // 3. ESTADO DEL JUGADOR, STATS Y DERIVADOS
+  // 3. ESTADO DEL JUGADOR Y STATS
   // =========================================================
   const player = {
     x: 60 * TILE_SIZE + TILE_SIZE / 2,
@@ -403,7 +656,7 @@
     level: 1,
     xp: 0,
     xpNext: 100,
-    statPoints: 6, // Arranca con 6 puntos para probar subir stats ya mismo
+    statPoints: 6,
     stats: { str: 10, agi: 10, vit: 10, ene: 10 },
     hp: 100,
     mp: 100,
@@ -419,8 +672,8 @@
     const dmgMin = 10 + player.stats.str * 2.4;
     const dmgMax = 16 + player.stats.str * 3.2;
     const def = Math.floor(player.stats.vit * 0.6 + player.stats.agi * 0.25);
-    const speed = 210 + player.stats.agi * 3.5;
-    const atkDelay = Math.max(0.18, 0.52 - player.stats.agi * 0.006);
+    const speed = 215 + player.stats.agi * 3.5;
+    const atkDelay = Math.max(0.18, 0.5 - player.stats.agi * 0.006);
     const critChance = Math.min(0.65, 0.08 + player.stats.agi * 0.01);
     const spellBonus = 1 + player.stats.ene * 0.04;
     return { maxHp, maxMp, dmgMin, dmgMax, def, speed, atkDelay, critChance, spellBonus };
@@ -430,40 +683,19 @@
   // 4. INVENTARIO
   // =========================================================
   const ITEM_DEFS = {
-    hp_pot: {
-      name: 'Poción de Vida',
-      emoji: '🧪',
-      desc: 'Recupera +45 de Vida al instante.'
-    },
-    mp_pot: {
-      name: 'Poción de Energía',
-      emoji: '🔷',
-      desc: 'Recupera +45 de Energía al instante.'
-    },
-    fang: {
-      name: 'Colmillo de Bestia',
-      emoji: '🦷',
-      desc: 'Botín de monstruo. +2 de Fuerza permanente al usarlo.'
-    },
-    gem: {
-      name: 'Cristal Arcano',
-      emoji: '💎',
-      desc: 'Botín raro. +2 de Energía y +35 XP al usarlo.'
-    },
-    relic: {
-      name: 'Reliquia Antigua',
-      emoji: '🏆',
-      desc: 'Trofeo de spot. +2 de Agilidad y +2 de Vitalidad al usarlo.'
-    }
+    hp_pot: { name: 'Poción Vida', emoji: '🧪', desc: '+45 de Vida al instante.' },
+    mp_pot: { name: 'Poción Energía', emoji: '🔷', desc: '+45 de Energía al instante.' },
+    fang: { name: 'Colmillo Bestia', emoji: '🦷', desc: '+2 Fuerza permanente.' },
+    gem: { name: 'Cristal Arcano', emoji: '💎', desc: '+2 Energía y +35 XP.' },
+    relic: { name: 'Reliquia Antigua', emoji: '🏆', desc: '+2 Agilidad y +2 Vitalidad.' }
   };
 
-  let inventory = [
+  const inventory = [
     { id: 'hp_pot', qty: 4 },
     { id: 'mp_pot', qty: 3 },
     { id: 'fang', qty: 1 },
     null, null, null, null, null
   ];
-  let selectedSlot = null;
 
   function addItemToInventory(id, qty = 1) {
     const existing = inventory.find(slot => slot && slot.id === id);
@@ -489,24 +721,24 @@
     const d = getDerivedStats();
 
     if (slot.id === 'hp_pot') {
-      if (player.hp >= d.maxHp) { logMsg('Ya tenés la vida al máximo.'); return; }
+      if (player.hp >= d.maxHp) { logMsg('Vida al máximo.'); return; }
       player.hp = Math.min(d.maxHp, player.hp + 45);
-      logMsg('Usaste Poción de Vida (+45 HP).');
+      logMsg('+45 Vida.');
     } else if (slot.id === 'mp_pot') {
-      if (player.mp >= d.maxMp) { logMsg('Ya tenés la energía al máximo.'); return; }
+      if (player.mp >= d.maxMp) { logMsg('Energía al máximo.'); return; }
       player.mp = Math.min(d.maxMp, player.mp + 45);
-      logMsg('Usaste Poción de Energía (+45 MP).');
+      logMsg('+45 Energía.');
     } else if (slot.id === 'fang') {
       player.stats.str += 2;
-      logMsg('Consumiste Colmillo de Bestia: +2 Fuerza.');
+      logMsg('+2 Fuerza.');
     } else if (slot.id === 'gem') {
       player.stats.ene += 2;
       gainXp(35);
-      logMsg('Consumiste Cristal Arcano: +2 Energía y +35 XP.');
+      logMsg('+2 Energía y +35 XP.');
     } else if (slot.id === 'relic') {
       player.stats.agi += 2;
       player.stats.vit += 2;
-      logMsg('Usaste Reliquia Antigua: +2 Agilidad y +2 Vitalidad.');
+      logMsg('+2 Agilidad y +2 Vitalidad.');
     }
 
     slot.qty -= 1;
@@ -516,15 +748,15 @@
   }
 
   // =========================================================
-  // 5. SPOTS DE MONSTRUOS EN LA ZONA EXTERIOR
+  // 5. SPOTS DE MONSTRUOS EN ZONA EXTERIOR
   // =========================================================
   const SPOTS = [
     { name: 'Spot Lobos', cx: 22, cy: 22, count: 5, emoji: '🐺', hp: 45, dmg: 8, xp: 35, drop: 'fang' },
     { name: 'Spot Goblins', cx: 98, cy: 22, count: 5, emoji: '👺', hp: 60, dmg: 11, xp: 45, drop: 'hp_pot' },
     { name: 'Spot Espectros', cx: 22, cy: 98, count: 5, emoji: '👻', hp: 75, dmg: 14, xp: 60, drop: 'gem' },
     { name: 'Spot Dragones', cx: 98, cy: 98, count: 4, emoji: '🐉', hp: 115, dmg: 19, xp: 95, drop: 'relic' },
-    { name: 'Spot Bosque Norte', cx: 60, cy: 14, count: 5, emoji: '🐗', hp: 50, dmg: 9, xp: 40, drop: 'mp_pot' },
-    { name: 'Spot Bosque Sur', cx: 60, cy: 106, count: 5, emoji: '🦂', hp: 70, dmg: 13, xp: 55, drop: 'fang' }
+    { name: 'Spot Norte', cx: 60, cy: 14, count: 5, emoji: '🐗', hp: 50, dmg: 9, xp: 40, drop: 'mp_pot' },
+    { name: 'Spot Sur', cx: 60, cy: 106, count: 5, emoji: '🦂', hp: 70, dmg: 13, xp: 55, drop: 'fang' }
   ];
 
   const monsters = [];
@@ -556,20 +788,34 @@
   spawnMonsters();
 
   // =========================================================
-  // 6. PROYECTILES / ATAQUES Y EFECTOS VISUALES
+  // 6. PROYECTILES Y TEXTOS FLOTANTES
   // =========================================================
   const projectiles = [];
   const floatingTexts = [];
 
   function addFloatText(x, y, text, color = '#fff') {
-    floatingTexts.push({ x, y, text, color, life: 0.9 });
+    floatingTexts.push({ x, y, text, color, life: 0.85 });
+  }
+
+  function getNearestMonsterInRange(maxDist = 270) {
+    let best = null;
+    let bestD = maxDist;
+    for (const m of monsters) {
+      if (m.deadTimer > 0) continue;
+      const d = Math.hypot(m.x - player.x, m.y - player.y);
+      if (d < bestD) {
+        bestD = d;
+        best = m;
+      }
+    }
+    return best;
   }
 
   function attackToward(targetX, targetY) {
     const d = getDerivedStats();
     if (player.atkCooldown > 0) return;
     if (player.mp < 6) {
-      logMsg('Sin energía suficiente para atacar.');
+      logMsg('Sin energía para atacar.');
       return;
     }
 
@@ -580,10 +826,13 @@
     let dy = targetY - player.y;
     const len = Math.hypot(dx, dy);
     if (len > 1) {
-      dx /= len; dy /= len;
-      player.dirX = dx; player.dirY = dy;
+      dx /= len;
+      dy /= len;
+      player.dirX = dx;
+      player.dirY = dy;
     } else {
-      dx = player.dirX; dy = player.dirY;
+      dx = player.dirX;
+      dy = player.dirY;
     }
 
     const baseDmg = d.dmgMin + Math.random() * (d.dmgMax - d.dmgMin);
@@ -593,14 +842,30 @@
     projectiles.push({
       x: player.x + dx * 18,
       y: player.y + dy * 18,
-      vx: dx * 520,
-      vy: dy * 520,
+      vx: dx * 540,
+      vy: dy * 540,
       dmg: finalDmg,
       isCrit,
       life: 0.65
     });
+  }
 
-    updateUI();
+  function triggerAttackButton() {
+    const target = getNearestMonsterInRange(290);
+    if (target) {
+      attackToward(target.x, target.y);
+    } else {
+      attackToward(player.x + player.dirX * 140, player.y + player.dirY * 140);
+    }
+  }
+
+  function activarImpulso() {
+    if (player.dashCooldown <= 0 && player.mp >= 10) {
+      player.mp -= 10;
+      player.dashTimer = 0.2;
+      player.dashCooldown = 2.4;
+      document.getElementById('dashBtn').classList.add('cooldown');
+    }
   }
 
   // =========================================================
@@ -632,10 +897,9 @@
       const d = getDerivedStats();
       player.hp = d.maxHp;
       player.mp = d.maxMp;
-      logMsg(`¡SUBISTE A NIVEL ${player.level}! (+3 puntos de stat)`);
+      logMsg(`¡Nivel ${player.level}! +3 pts`);
       addFloatText(player.x, player.y - 30, `LEVEL UP ${player.level}!`, '#facc15');
     }
-    updateUI();
   }
 
   function logMsg(msg) {
@@ -647,16 +911,16 @@
     player.hp = Math.max(0, Math.min(d.maxHp, player.hp));
     player.mp = Math.max(0, Math.min(d.maxMp, player.mp));
 
-    document.getElementById('hpText').textContent = `${Math.ceil(player.hp)} / ${d.maxHp}`;
-    document.getElementById('mpText').textContent = `${Math.ceil(player.mp)} / ${d.maxMp}`;
+    document.getElementById('hpText').textContent = `${Math.ceil(player.hp)}/${d.maxHp}`;
+    document.getElementById('mpText').textContent = `${Math.ceil(player.mp)}/${d.maxMp}`;
     document.getElementById('hpBar').style.width = `${(player.hp / d.maxHp) * 100}%`;
     document.getElementById('mpBar').style.width = `${(player.mp / d.maxMp) * 100}%`;
 
     document.getElementById('lvlText').textContent = player.level;
-    document.getElementById('xpText').textContent = `${player.xp} / ${player.xpNext} XP`;
+    document.getElementById('xpText').textContent = `${player.xp}/${player.xpNext}`;
     document.getElementById('xpBar').style.width = `${Math.min(100, (player.xp / player.xpNext) * 100)}%`;
 
-    document.getElementById('ptsBadgeTop').textContent = `${player.statPoints} pts`;
+    document.getElementById('ptsBadgeTop').textContent = `+${player.statPoints} pts`;
     document.getElementById('statPtsLeft').textContent = player.statPoints;
 
     document.getElementById('valStr').textContent = player.stats.str;
@@ -679,9 +943,7 @@
         const def = ITEM_DEFS[slot.id];
         div.innerHTML = `${def.emoji}<span class="inv-qty">${slot.qty}</span>`;
         div.onclick = () => {
-          selectedSlot = idx;
-          document.getElementById('invInfo').innerHTML =
-            `<strong>${def.name}:</strong> ${def.desc}`;
+          document.getElementById('invInfo').innerHTML = `<strong>${def.name}:</strong> ${def.desc}`;
           useInventorySlot(idx);
         };
       }
@@ -690,18 +952,122 @@
   }
 
   // =========================================================
-  // 8. CONTROLES (TECLADO + PAD + BOTONES + CLIC EN MAPA)
+  // 8. JOYSTICK ANALÓGICO MULTI-TOUCH + CONTROLES A 2 MANOS
   // =========================================================
   const keys = {};
-  let padDir = { dx: 0, dy: 0 };
+  const joyZone = document.getElementById('joystickZone');
+  const joyBase = document.getElementById('joystickBase');
+  const joyStick = document.getElementById('joystickStick');
 
+  let joyPointerId = null;
+  let joyCenter = { x: 0, y: 0 };
+  let joyVec = { x: 0, y: 0 };
+  const JOY_MAX_RADIUS = 42;
+
+  function resetJoystickVisual() {
+    joyPointerId = null;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joyStick.style.transform = 'translate(0px, 0px)';
+    joyBase.style.transform = 'translate(0px, 0px)';
+  }
+
+  function updateJoystickFromPoint(clientX, clientY) {
+    let dx = clientX - joyCenter.x;
+    let dy = clientY - joyCenter.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > JOY_MAX_RADIUS) {
+      dx = (dx / dist) * JOY_MAX_RADIUS;
+      dy = (dy / dist) * JOY_MAX_RADIUS;
+    }
+    joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyVec.x = dist > 5 ? dx / JOY_MAX_RADIUS : 0;
+    joyVec.y = dist > 5 ? dy / JOY_MAX_RADIUS : 0;
+  }
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    if (joyPointerId !== null) return;
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId);
+
+    const rect = joyBase.getBoundingClientRect();
+    const baseDefaultX = rect.left + rect.width / 2;
+    const baseDefaultY = rect.top + rect.height / 2;
+
+    // Si tocás dentro de la zona izquierda, anclamos el centro del joystick ahí para mayor comodidad en celular
+    joyCenter.x = e.clientX;
+    joyCenter.y = e.clientY;
+    const offsetX = joyCenter.x - baseDefaultX;
+    const offsetY = joyCenter.y - baseDefaultY;
+    joyBase.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+    updateJoystickFromPoint(e.clientX, e.clientY);
+  });
+
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    updateJoystickFromPoint(e.clientX, e.clientY);
+  });
+
+  function handleJoyEnd(e) {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    resetJoystickVisual();
+  }
+  joyZone.addEventListener('pointerup', handleJoyEnd);
+  joyZone.addEventListener('pointercancel', handleJoyEnd);
+  joyZone.addEventListener('lostpointercapture', resetJoystickVisual);
+
+  // Botones de Ataque e Impulso con soporte multi-touch
+  const atkBtn = document.getElementById('atkBtn');
+  const dashBtn = document.getElementById('dashBtn');
+  let holdingAttack = false;
+
+  atkBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    atkBtn.setPointerCapture(e.pointerId);
+    holdingAttack = true;
+    atkBtn.classList.add('active-touch');
+    triggerAttackButton();
+  });
+
+  function stopAttackHold(e) {
+    if (e) e.preventDefault();
+    holdingAttack = false;
+    atkBtn.classList.remove('active-touch');
+  }
+  atkBtn.addEventListener('pointerup', stopAttackHold);
+  atkBtn.addEventListener('pointercancel', stopAttackHold);
+  atkBtn.addEventListener('lostpointercapture', stopAttackHold);
+
+  dashBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    dashBtn.classList.add('active-touch');
+    activarImpulso();
+  });
+  dashBtn.addEventListener('pointerup', (e) => {
+    e.preventDefault();
+    dashBtn.classList.remove('active-touch');
+  });
+  dashBtn.addEventListener('pointercancel', () => dashBtn.classList.remove('active-touch'));
+
+  // Apuntar y disparar tocando el mapa con otra mano mientras movés el joystick
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerId === joyPointerId) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    const camX = Math.max(0, Math.min(MAP_COLS * TILE_SIZE - canvas.width, player.x - canvas.width / 2));
+    const camY = Math.max(0, Math.min(MAP_ROWS * TILE_SIZE - canvas.height, player.y - canvas.height / 2));
+    attackToward(e.clientX + camX, e.clientY + camY);
+  });
+
+  // Paneles Inventario / Stats
   function togglePanel(id) {
-    const el = document.getElementById(id);
-    el.classList.toggle('open');
+    document.getElementById(id).classList.toggle('open');
   }
   document.getElementById('btnInv').onclick = () => togglePanel('panelInv');
   document.getElementById('btnStats').onclick = () => togglePanel('panelStats');
-  document.getElementById('openStatsTop').onclick = () => togglePanel('panelStats');
+  document.getElementById('ptsBadgeTop').onclick = () => togglePanel('panelStats');
   document.querySelectorAll('[data-close]').forEach(btn => {
     btn.onclick = () => document.getElementById(btn.dataset.close).classList.remove('open');
   });
@@ -712,65 +1078,23 @@
       const stat = btn.dataset.stat;
       player.stats[stat] += 1;
       player.statPoints -= 1;
-      const d = getDerivedStats();
       if (stat === 'vit') player.hp += 8;
       if (stat === 'ene') player.mp += 8;
       updateUI();
     };
   });
 
+  // Teclado para pruebas en PC
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     keys[k] = true;
     if (k === 'i') togglePanel('panelInv');
     if (k === 'c') togglePanel('panelStats');
-    if (k === 'f') attackToward(player.x + player.dirX * 100, player.y + player.dirY * 100);
+    if (k === 'f') triggerAttackButton();
     if (e.key === 'Shift') activarImpulso();
   });
   window.addEventListener('keyup', (e) => {
     keys[e.key.toLowerCase()] = false;
-  });
-
-  document.querySelectorAll('.dir-btn[data-dx]').forEach(btn => {
-    const dx = Number(btn.dataset.dx);
-    const dy = Number(btn.dataset.dy);
-    const start = (e) => { e.preventDefault(); padDir = { dx, dy }; btn.classList.add('pressed'); };
-    const end = (e) => {
-      e.preventDefault();
-      if (padDir.dx === dx && padDir.dy === dy) padDir = { dx: 0, dy: 0 };
-      btn.classList.remove('pressed');
-    };
-    btn.addEventListener('pointerdown', start);
-    btn.addEventListener('pointerup', end);
-    btn.addEventListener('pointerleave', end);
-    btn.addEventListener('pointercancel', end);
-  });
-
-  function activarImpulso() {
-    if (player.dashCooldown <= 0 && player.mp >= 10) {
-      player.mp -= 10;
-      player.dashTimer = 0.2;
-      player.dashCooldown = 2.5;
-      document.getElementById('dashBtn').classList.add('cooldown');
-      updateUI();
-    }
-  }
-  document.getElementById('dashBtn').addEventListener('pointerdown', (e) => {
-    e.preventDefault(); activarImpulso();
-  });
-
-  const atkBtn = document.getElementById('atkBtn');
-  atkBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    attackToward(player.x + player.dirX * 120, player.y + player.dirY * 120);
-  });
-
-  // Clic en el canvas para atacar hacia donde apuntás
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    const camX = Math.max(0, Math.min(MAP_COLS * TILE_SIZE - canvas.width, player.x - canvas.width / 2));
-    const camY = Math.max(0, Math.min(MAP_ROWS * TILE_SIZE - canvas.height, player.y - canvas.height / 2));
-    attackToward(e.clientX + camX, e.clientY + camY);
   });
 
   // =========================================================
@@ -788,13 +1112,12 @@
   function update(dt) {
     const d = getDerivedStats();
 
-    // Regeneración suave de energía
     player.mp = Math.min(d.maxMp, player.mp + (6 + player.stats.ene * 0.25) * dt);
 
     if (player.dashTimer > 0) player.dashTimer -= dt;
     if (player.dashCooldown > 0) {
       player.dashCooldown -= dt;
-      if (player.dashCooldown <= 0) document.getElementById('dashBtn').classList.remove('cooldown');
+      if (player.dashCooldown <= 0) dashBtn.classList.remove('cooldown');
     }
     if (player.atkCooldown > 0) {
       player.atkCooldown -= dt;
@@ -803,21 +1126,33 @@
     }
     if (player.invulnTimer > 0) player.invulnTimer -= dt;
 
-    // Movimiento jugador
-    let vx = padDir.dx;
-    let vy = padDir.dy;
+    // Mantener ataque si el dedo está apretado en ATACAR
+    if (holdingAttack && player.atkCooldown <= 0) {
+      triggerAttackButton();
+    }
+
+    // Vector de movimiento desde Joystick o Teclado
+    let vx = joyVec.x;
+    let vy = joyVec.y;
     if (keys['w'] || keys['arrowup']) vy -= 1;
     if (keys['s'] || keys['arrowdown']) vy += 1;
     if (keys['a'] || keys['arrowleft']) vx -= 1;
     if (keys['d'] || keys['arrowright']) vx += 1;
 
     const mag = Math.hypot(vx, vy);
-    if (mag > 0) {
-      vx /= mag; vy /= mag;
-      player.dirX = vx; player.dirY = vy;
-      const tile = map[Math.floor(player.y / TILE_SIZE)][Math.floor(player.x / TILE_SIZE)];
-      let spd = d.speed * (tile === 1 ? 1.12 : 1);
-      if (player.dashTimer > 0) spd *= 2.3;
+    if (mag > 0.05) {
+      const intensity = Math.min(1, mag);
+      vx /= mag;
+      vy /= mag;
+      player.dirX = vx;
+      player.dirY = vy;
+
+      const col = Math.floor(player.x / TILE_SIZE);
+      const row = Math.floor(player.y / TILE_SIZE);
+      const tile = (map[row] && map[row][col] !== undefined) ? map[row][col] : 0;
+
+      let spd = d.speed * intensity * (tile === 1 ? 1.12 : 1);
+      if (player.dashTimer > 0) spd = d.speed * 2.3;
 
       const stepX = vx * spd * dt;
       const stepY = vy * spd * dt;
@@ -840,14 +1175,14 @@
       let hit = false;
       for (const m of monsters) {
         if (m.deadTimer > 0) continue;
-        if (Math.hypot(p.x - m.x, p.y - m.y) < m.radius + 10) {
+        if (Math.hypot(p.x - m.x, p.y - m.y) < m.radius + 11) {
           m.hp -= p.dmg;
           addFloatText(m.x, m.y - 18, `${p.dmg}${p.isCrit ? '!' : ''}`, p.isCrit ? '#facc15' : '#ff9f43');
           hit = true;
 
           if (m.hp <= 0) {
             m.hp = 0;
-            m.deadTimer = 6.0; // Reaparece en 6 segundos
+            m.deadTimer = 6.0;
             gainXp(m.xp);
             addFloatText(m.x, m.y - 34, `+${m.xp} XP`, '#4ade80');
             if (Math.random() < 0.75) {
@@ -861,7 +1196,7 @@
       if (hit) projectiles.splice(i, 1);
     }
 
-    // IA de monstruos en sus spots
+    // IA de monstruos
     for (const m of monsters) {
       if (m.deadTimer > 0) {
         m.deadTimer -= dt;
@@ -892,12 +1227,11 @@
             player.invulnTimer = 0.45;
             addFloatText(player.x, player.y - 24, `-${dmgTaken}`, '#ef4444');
             if (player.hp <= 0) {
-              // Respawn en plaza central
               player.x = 60 * TILE_SIZE + TILE_SIZE / 2;
               player.y = 66 * TILE_SIZE + TILE_SIZE / 2;
               player.hp = d.maxHp;
               player.mp = d.maxMp;
-              logMsg('¡Te bajaron! Reapareciste en la plaza central.');
+              logMsg('¡Caíste! Volviste a la plaza.');
             }
           }
         }
@@ -924,16 +1258,18 @@
   }
 
   function drawMinimapa() {
-    const mmSize = 132;
-    const x0 = canvas.width - mmSize - 14;
-    const y0 = 14;
+    const isNarrow = canvas.width < 640;
+    const mmSize = isNarrow ? 88 : 126;
+    const margin = isNarrow ? 10 : 14;
+    const x0 = canvas.width - mmSize - margin;
+    const y0 = margin;
     const scale = mmSize / MAP_COLS;
 
     ctx.save();
     ctx.fillStyle = 'rgba(10, 14, 20, 0.86)';
-    ctx.fillRect(x0 - 3, y0 - 3, mmSize + 6, mmSize + 6);
+    ctx.fillRect(x0 - 2, y0 - 2, mmSize + 4, mmSize + 4);
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.strokeRect(x0 - 3, y0 - 3, mmSize + 6, mmSize + 6);
+    ctx.strokeRect(x0 - 2, y0 - 2, mmSize + 4, mmSize + 4);
 
     for (let r = 0; r < MAP_ROWS; r += 2) {
       for (let c = 0; c < MAP_COLS; c += 2) {
@@ -946,16 +1282,14 @@
       }
     }
 
-    // Spots en minimapa
     ctx.fillStyle = '#facc15';
     for (const s of SPOTS) {
-      ctx.fillRect(x0 + s.cx * scale - 2, y0 + s.cy * scale - 2, 4, 4);
+      ctx.fillRect(x0 + s.cx * scale - 1.5, y0 + s.cy * scale - 1.5, 3, 3);
     }
 
-    // Jugador
     ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.arc(x0 + (player.x / TILE_SIZE) * scale, y0 + (player.y / TILE_SIZE) * scale, 3.8, 0, Math.PI * 2);
+    ctx.arc(x0 + (player.x / TILE_SIZE) * scale, y0 + (player.y / TILE_SIZE) * scale, 3.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -977,22 +1311,22 @@
       }
     }
 
-    // Etiquetas de spots en el mapa
-    ctx.font = 'bold 12px sans-serif';
+    // Etiquetas de spots
+    ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     for (const s of SPOTS) {
       const sx = s.cx * TILE_SIZE - camX;
       const sy = s.cy * TILE_SIZE - camY;
-      if (sx > -120 && sy > -40 && sx < canvas.width + 120 && sy < canvas.height + 40) {
+      if (sx > -100 && sy > -40 && sx < canvas.width + 100 && sy < canvas.height + 40) {
         ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        ctx.fillRect(sx - 48, sy - 46, 96, 16);
+        ctx.fillRect(sx - 42, sy - 44, 84, 15);
         ctx.fillStyle = '#fde047';
-        ctx.fillText(s.name, sx, sy - 34);
+        ctx.fillText(s.name, sx, sy - 33);
       }
     }
 
     // Monstruos vivos + barra de vida
-    ctx.font = '30px serif';
+    ctx.font = '28px serif';
     ctx.textBaseline = 'middle';
     for (const m of monsters) {
       if (m.deadTimer > 0) continue;
@@ -1000,11 +1334,11 @@
       const my = m.y - camY;
       if (mx > -40 && my > -40 && mx < canvas.width + 40 && my < canvas.height + 40) {
         ctx.fillText(m.emoji, mx, my);
-        const bw = 32;
+        const bw = 30;
         ctx.fillStyle = 'rgba(0,0,0,0.65)';
-        ctx.fillRect(mx - bw / 2, my - 24, bw, 5);
+        ctx.fillRect(mx - bw / 2, my - 23, bw, 4.5);
         ctx.fillStyle = '#ef4444';
-        ctx.fillRect(mx - bw / 2, my - 24, bw * Math.max(0, m.hp / m.maxHp), 5);
+        ctx.fillRect(mx - bw / 2, my - 23, bw * Math.max(0, m.hp / m.maxHp), 4.5);
       }
     }
 
@@ -1029,15 +1363,15 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.font = '34px serif';
+    ctx.font = '32px serif';
     ctx.fillText(player.emoji, pScreenX, pScreenY);
 
-    // Textos flotantes de daño / XP / drops
-    ctx.font = 'bold 14px sans-serif';
+    // Textos flotantes
+    ctx.font = 'bold 13px sans-serif';
     for (const ft of floatingTexts) {
       const fx = ft.x - camX;
       const fy = ft.y - camY;
-      ctx.globalAlpha = Math.max(0, ft.life / 0.9);
+      ctx.globalAlpha = Math.max(0, ft.life / 0.85);
       ctx.strokeStyle = '#000';
       ctx.lineWidth = 3;
       ctx.strokeText(ft.text, fx, fy);
