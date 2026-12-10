@@ -213,6 +213,24 @@
     </div>
 </div>
 
+<!-- MURO DE DONANTES & CLICS PREMIADOS -->
+    <div class="card" style="border: 2px solid #ff007f; box-shadow: 0 0 20px rgba(255, 0, 127, 0.15);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+            <h3 style="margin: 0; color: #ff007f; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-award"></i> Muro de Donantes & Clics Premiados
+            </h3>
+            <span style="font-size: 0.7rem; background: rgba(255,0,127,0.1); color: #ff007f; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,0,127,0.3); font-weight: bold;">
+                PATROCINIOS OFICIALES
+            </span>
+        </div>
+        
+        <div id="muro-donantes-container" style="display: flex; flex-direction: column; gap: 10px;">
+            <!-- Se carga de forma dinámica y profesional desde la base de datos -->
+            <div style="text-align: center; padding: 15px; color: #666; font-size: 0.85rem;">
+                <i class="fas fa-spinner fa-spin"></i> Cargando patrocinadores...
+            </div>
+        </div>
+    </div>
     
 <!-- ==========================================
      CENTRAL SANTUA - ARENA DE CLICS 3D
@@ -790,25 +808,6 @@
 })();
 </script>
 
-
-    <!-- MURO DE DONANTES & CLICS PREMIADOS -->
-    <div class="card" style="border: 2px solid #ff007f; box-shadow: 0 0 20px rgba(255, 0, 127, 0.15);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-            <h3 style="margin: 0; color: #ff007f; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
-                <i class="fas fa-award"></i> Muro de Donantes & Clics Premiados
-            </h3>
-            <span style="font-size: 0.7rem; background: rgba(255,0,127,0.1); color: #ff007f; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,0,127,0.3); font-weight: bold;">
-                PATROCINIOS OFICIALES
-            </span>
-        </div>
-        
-        <div id="muro-donantes-container" style="display: flex; flex-direction: column; gap: 10px;">
-            <!-- Se carga de forma dinámica y profesional desde la base de datos -->
-            <div style="text-align: center; padding: 15px; color: #666; font-size: 0.85rem;">
-                <i class="fas fa-spinner fa-spin"></i> Cargando patrocinadores...
-            </div>
-        </div>
-    </div>
 
     <!-- ZONA DE DONACIÓN Y PUBLICIDAD DE REDES -->
     <div class="card" style="background: linear-gradient(135deg, #0b2514 0%, #041008 100%); border-color: #00ff66;">
