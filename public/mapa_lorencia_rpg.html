@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zona Roja — Prueba Lorencia RPG</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b0e14; font-family: 'Segoe UI', system-ui, sans-serif; color: #f1f5f9;
+    }
+    canvas#game { display: block; width: 100vw; height: 100vh; }
+
+    /* BARRAS SUPERIORES DE VIDA Y ENERGÍA */
+    .vitals-box {
+      position: fixed; top: 12px; left: 12px; z-index: 15;
+      background: rgba(12, 16, 24, 0.88); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px; padding: 10px 12px; width: 235px; backdrop-filter: blur(8px);
+    }
+    .vital-row { margin-bottom: 7px; }
+    .vital-row:last-child { margin-bottom: 0; }
+    .vital-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+    .bar-bg { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden; }
+    .bar-hp { height: 100%; background: linear-gradient(90deg, #dc2626, #ef4444); width: 100%; transition: width 0.15s; }
+    .bar-mp { height: 100%; background: linear-gradient(90deg, #2563eb, #38bdf8); width: 100%; transition: width 0.15s; }
+    .bar-xp { height: 100%; background: linear-gradient(90deg, #d97706, #facc15); width: 0%; transition: width 0.15s; }
+
+    /* HUD CENTRO SUPERIOR */
+    .hud-top {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 15;
+      background: rgba(12, 16, 24, 0.88); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px; padding: 8px 16px; display: flex; gap: 14px; align-items: center;
+      font-size: 13px; backdrop-filter: blur(8px);
+    }
+    .hud-top strong { color: #f87171; }
+    .pts-badge {
+      background: #f59e0b; color: #111827; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; font-size: 11px;
+    }
+
+    /* BOTONES DE MENÚ (INVENTARIO Y STATS) */
+    .menu-buttons {
+      position: fixed; top: 162px; left: 12px; z-index: 15; display: flex; gap: 8px;
+    }
+    .menu-btn {
+      background: rgba(20, 27, 40, 0.92); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+    }
+    .menu-btn:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
+
+    /* VENTANAS FLOTANTES: INVENTARIO Y STATS */
+    .panel {
+      display: none; position: fixed; top: 205px; left: 12px; width: 310px; max-height: 62vh;
+      overflow-y: auto; z-index: 25; background: rgba(13, 18, 28, 0.96);
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65); backdrop-filter: blur(10px);
+    }
+    .panel.open { display: block; }
+    .panel-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; margin-bottom: 10px;
+    }
+    .panel-header h3 { font-size: 15px; color: #fbbf24; }
+    .close-btn { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; }
+
+    /* INVENTARIO */
+    .inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .inv-slot {
+      aspect-ratio: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; cursor: pointer; font-size: 24px;
+    }
+    .inv-slot:hover { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
+    .inv-qty {
+      position: absolute; bottom: 3px; right: 5px; font-size: 11px; font-weight: 800;
+      color: #e2e8f0; text-shadow: 0 1px 2px #000;
+    }
+    .inv-info { font-size: 12px; color: #cbd5e1; min-height: 36px; line-height: 1.35; }
+
+    /* STATS */
+    .stat-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,0.04); padding: 8px 10px; border-radius: 9px; margin-bottom: 7px;
+      font-size: 13px;
+    }
+    .stat-val { font-weight: 800; color: #38bdf8; margin-right: 8px; }
+    .stat-plus {
+      background: #16a34a; border: none; color: #fff; font-weight: 800;
+      width: 26px; height: 26px; border-radius: 7px; cursor: pointer; font-size: 15px;
+    }
+    .stat-plus:disabled { background: #334155; opacity: 0.45; cursor: not-allowed; }
+    .stat-desc { font-size: 11px; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
+
+    /* CONTROLES DIRECCIONALES (8 DIRECCIONES) */
+    .controls {
+      position: fixed; bottom: 20px; left: 20px; width: 148px; height: 148px; z-index: 15;
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px;
+    }
+    .dir-btn {
+      background: rgba(15, 20, 30, 0.82); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 11px; color: #fff; font-size: 17px; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; touch-action: none;
+    }
+    .dir-btn.pressed, .dir-btn:active { background: rgba(56, 189, 248, 0.5); border-color: #38bdf8; }
+    .dir-center { background: rgba(255,255,255,0.03); border: none; font-size: 10px; color: #64748b; pointer-events: none; }
+
+    /* BOTONES DE ACCIÓN DERECHA (ATACAR + IMPULSO) */
+    .action-pad {
+      position: fixed; bottom: 24px; right: 22px; z-index: 15;
+      display: flex; align-items: flex-end; gap: 12px;
+    }
+    .dash-btn {
+      width: 66px; height: 66px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7);
+      border: 2px solid rgba(255,255,255,0.35); color: #fff; font-weight: 800; font-size: 11px;
+      cursor: pointer; touch-action: none; box-shadow: 0 6px 18px rgba(2,132,199,0.45);
+    }
+    .atk-btn {
+      width: 86px; height: 86px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f87171, #b91c1c);
+      border: 3px solid rgba(255,255,255,0.4); color: #fff; font-weight: 900; font-size: 13px;
+      cursor: pointer; touch-action: none; box-shadow: 0 8px 24px rgba(185,28,28,0.55);
+    }
+    .atk-btn:active, .dash-btn:active { transform: scale(0.93); }
+    .cooldown { opacity: 0.45; }
+
+    /* LOG DE EVENTOS ABAJO AL CENTRO */
+    .toast-log {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 12;
+      background: rgba(12, 16, 24, 0.82); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px; padding: 6px 14px; font-size: 12px; color: #e2e8f0;
+      pointer-events: none; white-space: nowrap; max-width: 55vw; overflow: hidden; text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Vida, Energía y Experiencia -->
+  <div class="vitals-box">
+    <div class="vital-row">
+      <div class="vital-label"><span>❤️ VIDA</span><span id="hpText">100 / 100</span></div>
+      <div class="bar-bg"><div class="bar-hp" id="hpBar"></div></div>
+    </div>
+    <div class="vital-row">
+      <div class="vital-label"><span>⚡ ENERGÍA</span><span id="mpText">100 / 100</span></div>
+      <div class="bar-bg"><div class="bar-mp" id="mpBar"></div></div>
+    </div>
+    <div class="vital-row">
+      <div class="vital-label"><span>✨ NIVEL <span id="lvlText">1</span></span><span id="xpText">0 / 100 XP</span></div>
+      <div class="bar-bg"><div class="bar-xp" id="xpBar"></div></div>
+    </div>
+  </div>
+
+  <!-- HUD Central -->
+  <div class="hud-top">
+    <div><strong>LORENCIA RPG</strong></div>
+    <div id="coordsDisplay" style="font-family:monospace;color:#7dd3fc;">X:60 Y:66</div>
+    <button class="menu-btn" id="openStatsTop" style="padding:4px 9px;">
+      📊 Stats <span class="pts-badge" id="ptsBadgeTop">0 pts</span>
+    </button>
+  </div>
+
+  <!-- Botones Inventario y Stats -->
+  <div class="menu-buttons">
+    <button class="menu-btn" id="btnInv">🎒 Inventario [I]</button>
+    <button class="menu-btn" id="btnStats">💪 Stats [C]</button>
+  </div>
+
+  <!-- Panel Inventario -->
+  <div class="panel" id="panelInv">
+    <div class="panel-header">
+      <h3>🎒 INVENTARIO</h3>
+      <button class="close-btn" data-close="panelInv">✕</button>
+    </div>
+    <div class="inv-grid" id="invGrid"></div>
+    <div class="inv-info" id="invInfo">Tocá un ítem para usarlo o ver qué hace.</div>
+  </div>
+
+  <!-- Panel Stats -->
+  <div class="panel" id="panelStats">
+    <div class="panel-header">
+      <h3>💪 ATRIBUTOS (<span id="statPtsLeft">0</span> libres)</h3>
+      <button class="close-btn" data-close="panelStats">✕</button>
+    </div>
+
+    <div class="stat-item">
+      <div><strong>⚔️ Fuerza</strong> <span style="color:#94a3b8;font-size:11px;">(Daño)</span></div>
+      <div>
+        <span class="stat-val" id="valStr">10</span>
+        <button class="stat-plus" data-stat="str">+</button>
+      </div>
+    </div>
+
+    <div class="stat-item">
+      <div><strong>🏹 Agilidad</strong> <span style="color:#94a3b8;font-size:11px;">(Vel / Esquive / Atk)</span></div>
+      <div>
+        <span class="stat-val" id="valAgi">10</span>
+        <button class="stat-plus" data-stat="agi">+</button>
+      </div>
+    </div>
+
+    <div class="stat-item">
+      <div><strong>🛡️ Vitalidad</strong> <span style="color:#94a3b8;font-size:11px;">(Vida / Defensa)</span></div>
+      <div>
+        <span class="stat-val" id="valVit">10</span>
+        <button class="stat-plus" data-stat="vit">+</button>
+      </div>
+    </div>
+
+    <div class="stat-item">
+      <div><strong>🔮 Energía</strong> <span style="color:#94a3b8;font-size:11px;">(Energía / Poder)</span></div>
+      <div>
+        <span class="stat-val" id="valEne">10</span>
+        <button class="stat-plus" data-stat="ene">+</button>
+      </div>
+    </div>
+
+    <div class="stat-desc">
+      Subí de nivel matando monstruos en los spots de afuera para ganar +3 puntos.
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <!-- Pad direccional -->
+  <div class="controls" id="dpad">
+    <button class="dir-btn" data-dx="-1" data-dy="-1">↖</button>
+    <button class="dir-btn" data-dx="0"  data-dy="-1">▲</button>
+    <button class="dir-btn" data-dx="1"  data-dy="-1">↗</button>
+    <button class="dir-btn" data-dx="-1" data-dy="0">◀</button>
+    <div class="dir-btn dir-center">DIR</div>
+    <button class="dir-btn" data-dx="1"  data-dy="0">▶</button>
+    <button class="dir-btn" data-dx="-1" data-dy="1">↙</button>
+    <button class="dir-btn" data-dx="0"  data-dy="1">▼</button>
+    <button class="dir-btn" data-dx="1"  data-dy="1">↘</button>
+  </div>
+
+  <!-- Botones Impulso y Ataque -->
+  <div class="action-pad">
+    <button class="dash-btn" id="dashBtn">IMPULSO<br>(SHIFT)</button>
+    <button class="atk-btn" id="atkBtn">ATACAR<br>(F / CLIC)</button>
+  </div>
+
+  <div class="toast-log" id="toastLog">Salí de la plaza central hacia los spots de monstruos.</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // =========================================================
+  // 1. MAPA ESTILO LORENCIA (120x120) + COLISIONES
+  // =========================================================
+  const TILE_SIZE = 48;
+  const MAP_COLS = 120;
+  const MAP_ROWS = 120;
+
+  // 0: Pasto | 1: Camino | 2: Puente | 3: Agua (sólido)
+  // 4: Muralla (sólido) | 5: Árbol (sólido) | 6: Plaza/Arena | 7: Fuente (sólido)
+  const SOLID_TILES = new Set([3, 4, 5, 7]);
+  const map = Array.from({ length: MAP_ROWS }, () => Array(MAP_COLS).fill(0));
+
+  let seed = 4224;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  }
+
+  function generarMapaLorencia() {
+    for (let y = 0; y < MAP_ROWS; y++) {
+      for (let x = 0; x < MAP_COLS; x++) {
+        if (x <= 1 || y <= 1 || x >= MAP_COLS - 2 || y >= MAP_ROWS - 2) map[y][x] = 4;
+        else if (rand() < 0.075) map[y][x] = 5;
+      }
+    }
+
+    // Río alrededor de la ciudad
+    for (let y = 2; y < MAP_ROWS - 2; y++) {
+      for (let x = 2; x < MAP_COLS - 2; x++) {
+        const dist = Math.hypot(x - 60, y - 60);
+        const onda = Math.sin(x * 0.18) * 2.2 + Math.cos(y * 0.18) * 2.2;
+        if (dist + onda > 26 && dist + onda < 30.5) map[y][x] = 3;
+      }
+    }
+
+    // Ciudad Central (42..78)
+    for (let y = 42; y <= 78; y++) {
+      for (let x = 42; x <= 78; x++) {
+        const borde = (x === 42 || x === 78 || y === 42 || y === 78);
+        map[y][x] = borde ? 4 : 6;
+      }
+    }
+
+    // Fuente central (60, 60)
+    for (let y = 58; y <= 62; y++) {
+      for (let x = 58; x <= 62; x++) {
+        map[y][x] = (x === 60 && y === 60) ? 7 : 3;
+      }
+    }
+    for (let y = 56; y <= 64; y++) {
+      for (let x = 56; x <= 64; x++) {
+        if (map[y][x] !== 3 && map[y][x] !== 7) map[y][x] = 1;
+      }
+    }
+
+    // Caminos cardinales y puentes
+    for (let x = 4; x < MAP_COLS - 4; x++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const y = 60 + dy;
+        if (x >= 57 && x <= 63) continue;
+        map[y][x] = (map[y][x] === 3) ? 2 : 1;
+      }
+    }
+    for (let y = 4; y < MAP_ROWS - 4; y++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const x = 60 + dx;
+        if (y >= 57 && y <= 63) continue;
+        map[y][x] = (map[y][x] === 3) ? 2 : 1;
+      }
+    }
+
+    // 4 Arenas / Spots exteriores
+    const zonas = [
+      { cx: 22, cy: 22, r: 9 },
+      { cx: 98, cy: 22, r: 9 },
+      { cx: 22, cy: 98, r: 9 },
+      { cx: 98, cy: 98, r: 9 }
+    ];
+    for (const z of zonas) {
+      for (let y = z.cy - z.r; y <= z.cy + z.r; y++) {
+        for (let x = z.cx - z.r; x <= z.cx + z.r; x++) {
+          const borde = (x === z.cx - z.r || x === z.cx + z.r || y === z.cy - z.r || y === z.cy + z.r);
+          const entrada = (Math.abs(x - z.cx) <= 1 || Math.abs(y - z.cy) <= 1);
+          map[y][x] = (borde && !entrada) ? 4 : 6;
+        }
+      }
+    }
+
+    // Limpiar zona de inicio
+    for (let y = 64; y <= 68; y++) {
+      for (let x = 58; x <= 62; x++) map[y][x] = 1;
+    }
+  }
+  generarMapaLorencia();
+
+  // =========================================================
+  // 2. TEXTURAS EN MEMORIA
+  // =========================================================
+  const textures = {};
+  function crearTextura(tipo) {
+    const c = document.createElement('canvas');
+    c.width = TILE_SIZE; c.height = TILE_SIZE;
+    const g = c.getContext('2d');
+
+    if (tipo === 0) {
+      g.fillStyle = '#479140'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.fillStyle = '#3b7d35'; g.fillRect(8, 10, 4, 7); g.fillRect(30, 28, 4, 7);
+    } else if (tipo === 1) {
+      g.fillStyle = '#8b8275'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.fillStyle = '#a39a8c'; g.fillRect(3, 3, 18, 18); g.fillRect(25, 24, 19, 20);
+      g.strokeStyle = '#686055'; g.strokeRect(0, 0, TILE_SIZE, TILE_SIZE);
+    } else if (tipo === 2) {
+      g.fillStyle = '#75461f'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.fillStyle = '#996030';
+      for (let i = 2; i < TILE_SIZE; i += 12) g.fillRect(2, i, TILE_SIZE - 4, 9);
+    } else if (tipo === 3) {
+      g.fillStyle = '#2281b5'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.fillStyle = '#4ab3e8'; g.fillRect(10, 14, 15, 4); g.fillRect(22, 32, 16, 4);
+    } else if (tipo === 4) {
+      g.fillStyle = '#474b54'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.fillStyle = '#696f7d'; g.fillRect(2, 2, TILE_SIZE - 4, TILE_SIZE - 10);
+      g.fillStyle = '#2b2e34'; g.fillRect(0, TILE_SIZE - 8, TILE_SIZE, 8);
+    } else if (tipo === 5) {
+      g.fillStyle = '#479140'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.arc(26, 30, 17, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#694222'; g.fillRect(20, 28, 8, 14);
+      g.fillStyle = '#1f6324'; g.beginPath(); g.arc(24, 21, 17, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2e8234'; g.beginPath(); g.arc(21, 18, 12, 0, Math.PI * 2); g.fill();
+    } else if (tipo === 6) {
+      g.fillStyle = '#b3a996'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.strokeStyle = 'rgba(70,60,45,0.22)'; g.strokeRect(1, 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    } else if (tipo === 7) {
+      g.fillStyle = '#2281b5'; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+      g.fillStyle = '#eab308'; g.beginPath(); g.arc(24, 24, 18, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#7dd3fc'; g.beginPath(); g.arc(24, 24, 9, 0, Math.PI * 2); g.fill();
+    }
+    return c;
+  }
+  for (let t = 0; t <= 7; t++) textures[t] = crearTextura(t);
+
+  // =========================================================
+  // 3. ESTADO DEL JUGADOR, STATS Y DERIVADOS
+  // =========================================================
+  const player = {
+    x: 60 * TILE_SIZE + TILE_SIZE / 2,
+    y: 66 * TILE_SIZE + TILE_SIZE / 2,
+    radius: 15,
+    emoji: '🤠',
+    dirX: 0,
+    dirY: -1,
+    level: 1,
+    xp: 0,
+    xpNext: 100,
+    statPoints: 6, // Arranca con 6 puntos para probar subir stats ya mismo
+    stats: { str: 10, agi: 10, vit: 10, ene: 10 },
+    hp: 100,
+    mp: 100,
+    dashTimer: 0,
+    dashCooldown: 0,
+    atkCooldown: 0,
+    invulnTimer: 0
+  };
+
+  function getDerivedStats() {
+    const maxHp = 80 + player.stats.vit * 8 + player.level * 10;
+    const maxMp = 80 + player.stats.ene * 8;
+    const dmgMin = 10 + player.stats.str * 2.4;
+    const dmgMax = 16 + player.stats.str * 3.2;
+    const def = Math.floor(player.stats.vit * 0.6 + player.stats.agi * 0.25);
+    const speed = 210 + player.stats.agi * 3.5;
+    const atkDelay = Math.max(0.18, 0.52 - player.stats.agi * 0.006);
+    const critChance = Math.min(0.65, 0.08 + player.stats.agi * 0.01);
+    const spellBonus = 1 + player.stats.ene * 0.04;
+    return { maxHp, maxMp, dmgMin, dmgMax, def, speed, atkDelay, critChance, spellBonus };
+  }
+
+  // =========================================================
+  // 4. INVENTARIO
+  // =========================================================
+  const ITEM_DEFS = {
+    hp_pot: {
+      name: 'Poción de Vida',
+      emoji: '🧪',
+      desc: 'Recupera +45 de Vida al instante.'
+    },
+    mp_pot: {
+      name: 'Poción de Energía',
+      emoji: '🔷',
+      desc: 'Recupera +45 de Energía al instante.'
+    },
+    fang: {
+      name: 'Colmillo de Bestia',
+      emoji: '🦷',
+      desc: 'Botín de monstruo. +2 de Fuerza permanente al usarlo.'
+    },
+    gem: {
+      name: 'Cristal Arcano',
+      emoji: '💎',
+      desc: 'Botín raro. +2 de Energía y +35 XP al usarlo.'
+    },
+    relic: {
+      name: 'Reliquia Antigua',
+      emoji: '🏆',
+      desc: 'Trofeo de spot. +2 de Agilidad y +2 de Vitalidad al usarlo.'
+    }
+  };
+
+  let inventory = [
+    { id: 'hp_pot', qty: 4 },
+    { id: 'mp_pot', qty: 3 },
+    { id: 'fang', qty: 1 },
+    null, null, null, null, null
+  ];
+  let selectedSlot = null;
+
+  function addItemToInventory(id, qty = 1) {
+    const existing = inventory.find(slot => slot && slot.id === id);
+    if (existing) {
+      existing.qty += qty;
+      renderInventory();
+      return true;
+    }
+    const emptyIdx = inventory.findIndex(slot => slot === null);
+    if (emptyIdx !== -1) {
+      inventory[emptyIdx] = { id, qty };
+      renderInventory();
+      return true;
+    }
+    logMsg('¡Inventario lleno!');
+    return false;
+  }
+
+  function useInventorySlot(index) {
+    const slot = inventory[index];
+    if (!slot) return;
+    const def = ITEM_DEFS[slot.id];
+    const d = getDerivedStats();
+
+    if (slot.id === 'hp_pot') {
+      if (player.hp >= d.maxHp) { logMsg('Ya tenés la vida al máximo.'); return; }
+      player.hp = Math.min(d.maxHp, player.hp + 45);
+      logMsg('Usaste Poción de Vida (+45 HP).');
+    } else if (slot.id === 'mp_pot') {
+      if (player.mp >= d.maxMp) { logMsg('Ya tenés la energía al máximo.'); return; }
+      player.mp = Math.min(d.maxMp, player.mp + 45);
+      logMsg('Usaste Poción de Energía (+45 MP).');
+    } else if (slot.id === 'fang') {
+      player.stats.str += 2;
+      logMsg('Consumiste Colmillo de Bestia: +2 Fuerza.');
+    } else if (slot.id === 'gem') {
+      player.stats.ene += 2;
+      gainXp(35);
+      logMsg('Consumiste Cristal Arcano: +2 Energía y +35 XP.');
+    } else if (slot.id === 'relic') {
+      player.stats.agi += 2;
+      player.stats.vit += 2;
+      logMsg('Usaste Reliquia Antigua: +2 Agilidad y +2 Vitalidad.');
+    }
+
+    slot.qty -= 1;
+    if (slot.qty <= 0) inventory[index] = null;
+    updateUI();
+    renderInventory();
+  }
+
+  // =========================================================
+  // 5. SPOTS DE MONSTRUOS EN LA ZONA EXTERIOR
+  // =========================================================
+  const SPOTS = [
+    { name: 'Spot Lobos', cx: 22, cy: 22, count: 5, emoji: '🐺', hp: 45, dmg: 8, xp: 35, drop: 'fang' },
+    { name: 'Spot Goblins', cx: 98, cy: 22, count: 5, emoji: '👺', hp: 60, dmg: 11, xp: 45, drop: 'hp_pot' },
+    { name: 'Spot Espectros', cx: 22, cy: 98, count: 5, emoji: '👻', hp: 75, dmg: 14, xp: 60, drop: 'gem' },
+    { name: 'Spot Dragones', cx: 98, cy: 98, count: 4, emoji: '🐉', hp: 115, dmg: 19, xp: 95, drop: 'relic' },
+    { name: 'Spot Bosque Norte', cx: 60, cy: 14, count: 5, emoji: '🐗', hp: 50, dmg: 9, xp: 40, drop: 'mp_pot' },
+    { name: 'Spot Bosque Sur', cx: 60, cy: 106, count: 5, emoji: '🦂', hp: 70, dmg: 13, xp: 55, drop: 'fang' }
+  ];
+
+  const monsters = [];
+  function spawnMonsters() {
+    monsters.length = 0;
+    for (const spot of SPOTS) {
+      for (let i = 0; i < spot.count; i++) {
+        const angle = (Math.PI * 2 * i) / spot.count;
+        const dist = 2.2 + (i % 2) * 1.5;
+        const homeX = (spot.cx + Math.cos(angle) * dist) * TILE_SIZE;
+        const homeY = (spot.cy + Math.sin(angle) * dist) * TILE_SIZE;
+        monsters.push({
+          spotName: spot.name,
+          emoji: spot.emoji,
+          x: homeX, y: homeY,
+          homeX, homeY,
+          radius: 15,
+          hp: spot.hp, maxHp: spot.hp,
+          dmg: spot.dmg,
+          xp: spot.xp,
+          drop: spot.drop,
+          speed: 95,
+          atkTimer: 0,
+          deadTimer: 0
+        });
+      }
+    }
+  }
+  spawnMonsters();
+
+  // =========================================================
+  // 6. PROYECTILES / ATAQUES Y EFECTOS VISUALES
+  // =========================================================
+  const projectiles = [];
+  const floatingTexts = [];
+
+  function addFloatText(x, y, text, color = '#fff') {
+    floatingTexts.push({ x, y, text, color, life: 0.9 });
+  }
+
+  function attackToward(targetX, targetY) {
+    const d = getDerivedStats();
+    if (player.atkCooldown > 0) return;
+    if (player.mp < 6) {
+      logMsg('Sin energía suficiente para atacar.');
+      return;
+    }
+
+    player.mp -= 6;
+    player.atkCooldown = d.atkDelay;
+
+    let dx = targetX - player.x;
+    let dy = targetY - player.y;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) {
+      dx /= len; dy /= len;
+      player.dirX = dx; player.dirY = dy;
+    } else {
+      dx = player.dirX; dy = player.dirY;
+    }
+
+    const baseDmg = d.dmgMin + Math.random() * (d.dmgMax - d.dmgMin);
+    const isCrit = Math.random() < d.critChance;
+    const finalDmg = Math.round(baseDmg * d.spellBonus * (isCrit ? 1.75 : 1));
+
+    projectiles.push({
+      x: player.x + dx * 18,
+      y: player.y + dy * 18,
+      vx: dx * 520,
+      vy: dy * 520,
+      dmg: finalDmg,
+      isCrit,
+      life: 0.65
+    });
+
+    updateUI();
+  }
+
+  // =========================================================
+  // 7. COLISIONES, NIVELES Y UI
+  // =========================================================
+  function esSolidoEnPixel(px, py) {
+    const col = Math.floor(px / TILE_SIZE);
+    const row = Math.floor(py / TILE_SIZE);
+    if (col < 0 || row < 0 || col >= MAP_COLS || row >= MAP_ROWS) return true;
+    return SOLID_TILES.has(map[row][col]);
+  }
+
+  function puedeMoverseA(nx, ny, r = 15) {
+    return (
+      !esSolidoEnPixel(nx - r, ny - r) &&
+      !esSolidoEnPixel(nx + r, ny - r) &&
+      !esSolidoEnPixel(nx - r, ny + r) &&
+      !esSolidoEnPixel(nx + r, ny + r)
+    );
+  }
+
+  function gainXp(amount) {
+    player.xp += amount;
+    while (player.xp >= player.xpNext) {
+      player.xp -= player.xpNext;
+      player.level += 1;
+      player.xpNext = Math.round(player.xpNext * 1.35);
+      player.statPoints += 3;
+      const d = getDerivedStats();
+      player.hp = d.maxHp;
+      player.mp = d.maxMp;
+      logMsg(`¡SUBISTE A NIVEL ${player.level}! (+3 puntos de stat)`);
+      addFloatText(player.x, player.y - 30, `LEVEL UP ${player.level}!`, '#facc15');
+    }
+    updateUI();
+  }
+
+  function logMsg(msg) {
+    document.getElementById('toastLog').textContent = msg;
+  }
+
+  function updateUI() {
+    const d = getDerivedStats();
+    player.hp = Math.max(0, Math.min(d.maxHp, player.hp));
+    player.mp = Math.max(0, Math.min(d.maxMp, player.mp));
+
+    document.getElementById('hpText').textContent = `${Math.ceil(player.hp)} / ${d.maxHp}`;
+    document.getElementById('mpText').textContent = `${Math.ceil(player.mp)} / ${d.maxMp}`;
+    document.getElementById('hpBar').style.width = `${(player.hp / d.maxHp) * 100}%`;
+    document.getElementById('mpBar').style.width = `${(player.mp / d.maxMp) * 100}%`;
+
+    document.getElementById('lvlText').textContent = player.level;
+    document.getElementById('xpText').textContent = `${player.xp} / ${player.xpNext} XP`;
+    document.getElementById('xpBar').style.width = `${Math.min(100, (player.xp / player.xpNext) * 100)}%`;
+
+    document.getElementById('ptsBadgeTop').textContent = `${player.statPoints} pts`;
+    document.getElementById('statPtsLeft').textContent = player.statPoints;
+
+    document.getElementById('valStr').textContent = player.stats.str;
+    document.getElementById('valAgi').textContent = player.stats.agi;
+    document.getElementById('valVit').textContent = player.stats.vit;
+    document.getElementById('valEne').textContent = player.stats.ene;
+
+    document.querySelectorAll('.stat-plus').forEach(btn => {
+      btn.disabled = player.statPoints <= 0;
+    });
+  }
+
+  function renderInventory() {
+    const grid = document.getElementById('invGrid');
+    grid.innerHTML = '';
+    inventory.forEach((slot, idx) => {
+      const div = document.createElement('div');
+      div.className = 'inv-slot';
+      if (slot) {
+        const def = ITEM_DEFS[slot.id];
+        div.innerHTML = `${def.emoji}<span class="inv-qty">${slot.qty}</span>`;
+        div.onclick = () => {
+          selectedSlot = idx;
+          document.getElementById('invInfo').innerHTML =
+            `<strong>${def.name}:</strong> ${def.desc}`;
+          useInventorySlot(idx);
+        };
+      }
+      grid.appendChild(div);
+    });
+  }
+
+  // =========================================================
+  // 8. CONTROLES (TECLADO + PAD + BOTONES + CLIC EN MAPA)
+  // =========================================================
+  const keys = {};
+  let padDir = { dx: 0, dy: 0 };
+
+  function togglePanel(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('open');
+  }
+  document.getElementById('btnInv').onclick = () => togglePanel('panelInv');
+  document.getElementById('btnStats').onclick = () => togglePanel('panelStats');
+  document.getElementById('openStatsTop').onclick = () => togglePanel('panelStats');
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.onclick = () => document.getElementById(btn.dataset.close).classList.remove('open');
+  });
+
+  document.querySelectorAll('.stat-plus').forEach(btn => {
+    btn.onclick = () => {
+      if (player.statPoints <= 0) return;
+      const stat = btn.dataset.stat;
+      player.stats[stat] += 1;
+      player.statPoints -= 1;
+      const d = getDerivedStats();
+      if (stat === 'vit') player.hp += 8;
+      if (stat === 'ene') player.mp += 8;
+      updateUI();
+    };
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === 'i') togglePanel('panelInv');
+    if (k === 'c') togglePanel('panelStats');
+    if (k === 'f') attackToward(player.x + player.dirX * 100, player.y + player.dirY * 100);
+    if (e.key === 'Shift') activarImpulso();
+  });
+  window.addEventListener('keyup', (e) => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  document.querySelectorAll('.dir-btn[data-dx]').forEach(btn => {
+    const dx = Number(btn.dataset.dx);
+    const dy = Number(btn.dataset.dy);
+    const start = (e) => { e.preventDefault(); padDir = { dx, dy }; btn.classList.add('pressed'); };
+    const end = (e) => {
+      e.preventDefault();
+      if (padDir.dx === dx && padDir.dy === dy) padDir = { dx: 0, dy: 0 };
+      btn.classList.remove('pressed');
+    };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointerleave', end);
+    btn.addEventListener('pointercancel', end);
+  });
+
+  function activarImpulso() {
+    if (player.dashCooldown <= 0 && player.mp >= 10) {
+      player.mp -= 10;
+      player.dashTimer = 0.2;
+      player.dashCooldown = 2.5;
+      document.getElementById('dashBtn').classList.add('cooldown');
+      updateUI();
+    }
+  }
+  document.getElementById('dashBtn').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); activarImpulso();
+  });
+
+  const atkBtn = document.getElementById('atkBtn');
+  atkBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    attackToward(player.x + player.dirX * 120, player.y + player.dirY * 120);
+  });
+
+  // Clic en el canvas para atacar hacia donde apuntás
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const camX = Math.max(0, Math.min(MAP_COLS * TILE_SIZE - canvas.width, player.x - canvas.width / 2));
+    const camY = Math.max(0, Math.min(MAP_ROWS * TILE_SIZE - canvas.height, player.y - canvas.height / 2));
+    attackToward(e.clientX + camX, e.clientY + camY);
+  });
+
+  // =========================================================
+  // 9. BUCLE PRINCIPAL (UPDATE + RENDER)
+  // =========================================================
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastTime = performance.now();
+
+  function update(dt) {
+    const d = getDerivedStats();
+
+    // Regeneración suave de energía
+    player.mp = Math.min(d.maxMp, player.mp + (6 + player.stats.ene * 0.25) * dt);
+
+    if (player.dashTimer > 0) player.dashTimer -= dt;
+    if (player.dashCooldown > 0) {
+      player.dashCooldown -= dt;
+      if (player.dashCooldown <= 0) document.getElementById('dashBtn').classList.remove('cooldown');
+    }
+    if (player.atkCooldown > 0) {
+      player.atkCooldown -= dt;
+      if (player.atkCooldown <= 0) atkBtn.classList.remove('cooldown');
+      else atkBtn.classList.add('cooldown');
+    }
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+
+    // Movimiento jugador
+    let vx = padDir.dx;
+    let vy = padDir.dy;
+    if (keys['w'] || keys['arrowup']) vy -= 1;
+    if (keys['s'] || keys['arrowdown']) vy += 1;
+    if (keys['a'] || keys['arrowleft']) vx -= 1;
+    if (keys['d'] || keys['arrowright']) vx += 1;
+
+    const mag = Math.hypot(vx, vy);
+    if (mag > 0) {
+      vx /= mag; vy /= mag;
+      player.dirX = vx; player.dirY = vy;
+      const tile = map[Math.floor(player.y / TILE_SIZE)][Math.floor(player.x / TILE_SIZE)];
+      let spd = d.speed * (tile === 1 ? 1.12 : 1);
+      if (player.dashTimer > 0) spd *= 2.3;
+
+      const stepX = vx * spd * dt;
+      const stepY = vy * spd * dt;
+      if (puedeMoverseA(player.x + stepX, player.y, player.radius)) player.x += stepX;
+      if (puedeMoverseA(player.x, player.y + stepY, player.radius)) player.y += stepY;
+    }
+
+    // Proyectiles vs monstruos
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+
+      if (p.life <= 0 || esSolidoEnPixel(p.x, p.y)) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+
+      let hit = false;
+      for (const m of monsters) {
+        if (m.deadTimer > 0) continue;
+        if (Math.hypot(p.x - m.x, p.y - m.y) < m.radius + 10) {
+          m.hp -= p.dmg;
+          addFloatText(m.x, m.y - 18, `${p.dmg}${p.isCrit ? '!' : ''}`, p.isCrit ? '#facc15' : '#ff9f43');
+          hit = true;
+
+          if (m.hp <= 0) {
+            m.hp = 0;
+            m.deadTimer = 6.0; // Reaparece en 6 segundos
+            gainXp(m.xp);
+            addFloatText(m.x, m.y - 34, `+${m.xp} XP`, '#4ade80');
+            if (Math.random() < 0.75) {
+              addItemToInventory(m.drop, 1);
+              addFloatText(m.x, m.y - 48, `${ITEM_DEFS[m.drop].emoji} Drop!`, '#38bdf8');
+            }
+          }
+          break;
+        }
+      }
+      if (hit) projectiles.splice(i, 1);
+    }
+
+    // IA de monstruos en sus spots
+    for (const m of monsters) {
+      if (m.deadTimer > 0) {
+        m.deadTimer -= dt;
+        if (m.deadTimer <= 0) {
+          m.hp = m.maxHp;
+          m.x = m.homeX;
+          m.y = m.homeY;
+        }
+        continue;
+      }
+      if (m.atkTimer > 0) m.atkTimer -= dt;
+
+      const distPlayer = Math.hypot(player.x - m.x, player.y - m.y);
+      const distHome = Math.hypot(m.homeX - m.x, m.homeY - m.y);
+
+      if (distPlayer < 210 && distHome < 320) {
+        if (distPlayer > 28) {
+          const dx = (player.x - m.x) / distPlayer;
+          const dy = (player.y - m.y) / distPlayer;
+          const nx = m.x + dx * m.speed * dt;
+          const ny = m.y + dy * m.speed * dt;
+          if (puedeMoverseA(nx, ny, m.radius)) { m.x = nx; m.y = ny; }
+        } else if (m.atkTimer <= 0) {
+          m.atkTimer = 1.1;
+          if (player.invulnTimer <= 0 && player.dashTimer <= 0) {
+            const dmgTaken = Math.max(2, m.dmg - d.def);
+            player.hp -= dmgTaken;
+            player.invulnTimer = 0.45;
+            addFloatText(player.x, player.y - 24, `-${dmgTaken}`, '#ef4444');
+            if (player.hp <= 0) {
+              // Respawn en plaza central
+              player.x = 60 * TILE_SIZE + TILE_SIZE / 2;
+              player.y = 66 * TILE_SIZE + TILE_SIZE / 2;
+              player.hp = d.maxHp;
+              player.mp = d.maxMp;
+              logMsg('¡Te bajaron! Reapareciste en la plaza central.');
+            }
+          }
+        }
+      } else if (distHome > 12) {
+        const dx = (m.homeX - m.x) / distHome;
+        const dy = (m.homeY - m.y) / distHome;
+        const nx = m.x + dx * m.speed * 0.8 * dt;
+        const ny = m.y + dy * m.speed * 0.8 * dt;
+        if (puedeMoverseA(nx, ny, m.radius)) { m.x = nx; m.y = ny; }
+      }
+    }
+
+    // Textos flotantes
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    document.getElementById('coordsDisplay').textContent =
+      `X:${Math.floor(player.x / TILE_SIZE)} Y:${Math.floor(player.y / TILE_SIZE)}`;
+    updateUI();
+  }
+
+  function drawMinimapa() {
+    const mmSize = 132;
+    const x0 = canvas.width - mmSize - 14;
+    const y0 = 14;
+    const scale = mmSize / MAP_COLS;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.86)';
+    ctx.fillRect(x0 - 3, y0 - 3, mmSize + 6, mmSize + 6);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.strokeRect(x0 - 3, y0 - 3, mmSize + 6, mmSize + 6);
+
+    for (let r = 0; r < MAP_ROWS; r += 2) {
+      for (let c = 0; c < MAP_COLS; c += 2) {
+        const t = map[r][c];
+        if (t === 3) ctx.fillStyle = '#2281b5';
+        else if (t === 4 || t === 5) ctx.fillStyle = '#2d333b';
+        else if (t === 1 || t === 6 || t === 2) ctx.fillStyle = '#b3a996';
+        else ctx.fillStyle = '#479140';
+        ctx.fillRect(x0 + c * scale, y0 + r * scale, scale * 2, scale * 2);
+      }
+    }
+
+    // Spots en minimapa
+    ctx.fillStyle = '#facc15';
+    for (const s of SPOTS) {
+      ctx.fillRect(x0 + s.cx * scale - 2, y0 + s.cy * scale - 2, 4, 4);
+    }
+
+    // Jugador
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(x0 + (player.x / TILE_SIZE) * scale, y0 + (player.y / TILE_SIZE) * scale, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const camX = Math.max(0, Math.min(MAP_COLS * TILE_SIZE - canvas.width, player.x - canvas.width / 2));
+    const camY = Math.max(0, Math.min(MAP_ROWS * TILE_SIZE - canvas.height, player.y - canvas.height / 2));
+
+    const startCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+    const endCol = Math.min(MAP_COLS - 1, Math.ceil((camX + canvas.width) / TILE_SIZE));
+    const startRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+    const endRow = Math.min(MAP_ROWS - 1, Math.ceil((camY + canvas.height) / TILE_SIZE));
+
+    for (let r = startRow; r <= endRow; r++) {
+      for (let c = startCol; c <= endCol; c++) {
+        ctx.drawImage(textures[map[r][c]], Math.floor(c * TILE_SIZE - camX), Math.floor(r * TILE_SIZE - camY));
+      }
+    }
+
+    // Etiquetas de spots en el mapa
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    for (const s of SPOTS) {
+      const sx = s.cx * TILE_SIZE - camX;
+      const sy = s.cy * TILE_SIZE - camY;
+      if (sx > -120 && sy > -40 && sx < canvas.width + 120 && sy < canvas.height + 40) {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(sx - 48, sy - 46, 96, 16);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(s.name, sx, sy - 34);
+      }
+    }
+
+    // Monstruos vivos + barra de vida
+    ctx.font = '30px serif';
+    ctx.textBaseline = 'middle';
+    for (const m of monsters) {
+      if (m.deadTimer > 0) continue;
+      const mx = m.x - camX;
+      const my = m.y - camY;
+      if (mx > -40 && my > -40 && mx < canvas.width + 40 && my < canvas.height + 40) {
+        ctx.fillText(m.emoji, mx, my);
+        const bw = 32;
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(mx - bw / 2, my - 24, bw, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(mx - bw / 2, my - 24, bw * Math.max(0, m.hp / m.maxHp), 5);
+      }
+    }
+
+    // Proyectiles
+    for (const p of projectiles) {
+      const px = p.x - camX;
+      const py = p.y - camY;
+      ctx.beginPath();
+      ctx.arc(px, py, p.isCrit ? 8 : 6, 0, Math.PI * 2);
+      ctx.fillStyle = p.isCrit ? '#facc15' : '#38bdf8';
+      ctx.fill();
+    }
+
+    // Jugador
+    const pScreenX = player.x - camX;
+    const pScreenY = player.y - camY;
+    ctx.beginPath();
+    ctx.arc(pScreenX, pScreenY + 8, 17, 0, Math.PI * 2);
+    ctx.fillStyle = player.dashTimer > 0 ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.32)';
+    ctx.fill();
+    ctx.strokeStyle = player.dashTimer > 0 ? '#facc15' : '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = '34px serif';
+    ctx.fillText(player.emoji, pScreenX, pScreenY);
+
+    // Textos flotantes de daño / XP / drops
+    ctx.font = 'bold 14px sans-serif';
+    for (const ft of floatingTexts) {
+      const fx = ft.x - camX;
+      const fy = ft.y - camY;
+      ctx.globalAlpha = Math.max(0, ft.life / 0.9);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.strokeText(ft.text, fx, fy);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, fx, fy);
+    }
+    ctx.globalAlpha = 1;
+
+    drawMinimapa();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  renderInventory();
+  updateUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
