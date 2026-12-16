@@ -1,163 +1,100 @@
-(() => {
-  const THREE = window.THREE;
-  const CFG = window.MarketConfig;
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import { CFG } from './config.js';
 
-  function toonMat(color) {
-    return new THREE.MeshToonMaterial({ color });
-  }
+export function crearSpriteEmoji(emoji, size = 4.2, yOffset = 2.2) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.font = '88px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 64, 68);
 
-  function setShadows(group, cast = true, receive = true) {
-    group.traverse((obj) => {
-      if (obj.isMesh) {
-        obj.castShadow = cast;
-        obj.receiveShadow = receive;
-      }
-    });
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(size, size, 1);
+    sprite.position.y = yOffset;
+    return sprite;
+}
+
+export function crearMallaConstruccion(tipo) {
+    const group = new THREE.Group();
+    const s = CFG.tileSize * 0.78;
+
+    if (tipo === 'asfalto') {
+        const geo = new THREE.BoxGeometry(CFG.tileSize, 0.16, CFG.tileSize);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.9 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = 0.08;
+        group.add(mesh);
+
+        const linea = new THREE.Mesh(
+            new THREE.BoxGeometry(0.3, 0.18, CFG.tileSize * 0.45),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        );
+        linea.position.y = 0.09;
+        group.add(linea);
+        return group;
+    }
+
+    if (tipo === 'casa') {
+        const base = new THREE.Mesh(
+            new THREE.BoxGeometry(s, 3.2, s),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+        );
+        base.position.y = 1.6;
+        const techo = new THREE.Mesh(
+            new THREE.ConeGeometry(s * 0.78, 2.2, 4),
+            new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+        );
+        techo.position.y = 4.3;
+        techo.rotation.y = Math.PI / 4;
+        group.add(base, techo);
+        return group;
+    }
+
+    if (tipo === 'comercio') {
+        const local = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.95, 3.8, s * 0.95),
+            new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+        );
+        local.position.y = 1.9;
+        const cartel = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 1.02, 0.8, 0.4),
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+        );
+        cartel.position.set(0, 3.4, s * 0.48);
+        group.add(local, cartel);
+        return group;
+    }
+
+    if (tipo === 'arbol') {
+        const tronco = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.45, 0.6, 2.2, 8),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+        );
+        tronco.position.y = 1.1;
+        const copa = new THREE.Mesh(
+            new THREE.SphereGeometry(2.1, 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0x16a34a })
+        );
+        copa.position.y = 3.5;
+        group.add(tronco, copa);
+        return group;
+    }
+
+    if (tipo === 'venta') {
+        const puesto = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.85, 2.2, s * 0.85),
+            new THREE.MeshStandardMaterial({ color: 0x2563eb })
+        );
+        puesto.position.y = 1.1;
+        const badge = crearSpriteEmoji('🤝', 3.4, 3.6);
+        group.add(puesto, badge);
+        return group;
+    }
+
     return group;
-  }
-
-  function isRoadOrGround(key) {
-    return (
-      key.startsWith('Road_') ||
-      key.startsWith('Bridge_') ||
-      key.startsWith('Ground_') ||
-      key === 'River_Tile'
-    );
-  }
-
-  function isTreeOrRock(key) {
-    return key.startsWith('Tree_') || key.startsWith('Rock');
-  }
-
-  function buildFallback(key) {
-    const g = new THREE.Group();
-
-    if (isRoadOrGround(key)) {
-      const road = new THREE.Mesh(
-        new THREE.BoxGeometry(10.6, 0.24, 15.6),
-        toonMat(0x334155)
-      );
-      road.position.y = 0.12;
-      g.add(road);
-      return setShadows(g, false, true);
-    }
-
-    if (isTreeOrRock(key)) {
-      const crown = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(2.1, 0),
-        toonMat(key.startsWith('Rock') ? 0x64748b : 0x16a34a)
-      );
-      crown.position.y = 2.2;
-      g.add(crown);
-      return setShadows(g, true, true);
-    }
-
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(6.5, 4.0, 6.0),
-      toonMat(0x3b82f6)
-    );
-    body.position.y = 2.0;
-    g.add(body);
-    return setShadows(g, true, true);
-  }
-
-  function buildPlayer() {
-    const g = new THREE.Group();
-
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.65, 0.78, 1.8, 12),
-      toonMat(0xe11d48)
-    );
-    body.position.y = 1.2;
-    g.add(body);
-
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.72, 14, 14),
-      toonMat(0xfde68a)
-    );
-    head.position.y = 2.55;
-    g.add(head);
-
-    return setShadows(g, true, false);
-  }
-
-  const gltfCache = new Map();
-  let gltfLoader = null;
-
-  function getLoader() {
-    if (!gltfLoader && THREE.GLTFLoader) {
-      gltfLoader = new THREE.GLTFLoader();
-    }
-    return gltfLoader;
-  }
-
-  function normalizeBaseToZero(obj) {
-    obj.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(obj);
-    if (isFinite(box.min.y)) {
-      obj.position.y -= box.min.y;
-    }
-  }
-
-  function create(modelKey, onGlbLoaded) {
-    const key = modelKey || (CFG.customModels && CFG.customModels.defaultKey) || 'Commercial_N1';
-    const wrapper = new THREE.Group();
-    wrapper.add(buildFallback(key));
-
-    const useGlb = !!(CFG && CFG.customModels && CFG.customModels.useGlbModels);
-    const url = useGlb && CFG.customModels.paths ? CFG.customModels.paths[key] : null;
-    const loader = url ? getLoader() : null;
-
-    if (!loader || !url) return wrapper;
-
-    const applyScene = (loadedScene) => {
-      const model = loadedScene.clone(true);
-      const sc = (CFG.customModels.scales && CFG.customModels.scales[key]) || 1;
-      model.scale.setScalar(sc);
-      normalizeBaseToZero(model);
-      setShadows(model, !isRoadOrGround(key), true);
-
-      wrapper.clear();
-      wrapper.add(model);
-      if (typeof onGlbLoaded === 'function') onGlbLoaded(wrapper);
-    };
-
-    if (gltfCache.has(url)) {
-      applyScene(gltfCache.get(url));
-      return wrapper;
-    }
-
-    loader.load(
-      url,
-      (gltf) => {
-        if (gltf && gltf.scene) {
-          gltfCache.set(url, gltf.scene);
-          applyScene(gltf.scene);
-        }
-      },
-      undefined,
-      () => {
-        // Mantiene el fallback si falta o falla ese archivo
-      }
-    );
-
-    return wrapper;
-  }
-
-  window.MarketModels3D = {
-    create,
-    getList() {
-      return (CFG.customModels && CFG.customModels.list) || ['Commercial_N1'];
-    },
-    getRadius(modelKey) {
-      if (CFG.customModels && CFG.customModels.radii && typeof CFG.customModels.radii[modelKey] === 'number') {
-        return CFG.customModels.radii[modelKey];
-      }
-      return isRoadOrGround(modelKey) ? 0 : 3.8;
-    },
-    isRoadKind(modelKey) {
-      return isRoadOrGround(modelKey);
-    },
-    createPlayer: buildPlayer
-  };
-})();
+}
