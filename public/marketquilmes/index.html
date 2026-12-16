@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MarketQuilmes — Mapa Interactivo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141923;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* BARRA SUPERIOR BUSCADOR + CONSTRUCCIÓN */
+    .top-bar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      z-index: 25;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: calc(100vw - 172px);
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input, .build-input, .build-select {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #fff;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .search-results {
+      display: none;
+      position: absolute;
+      top: 34px;
+      left: 0;
+      width: 220px;
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      border-radius: 9px;
+      overflow: hidden;
+      z-index: 40;
+    }
+    .search-results.open { display: block; }
+    .search-item {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      color: #e2e8f0;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .search-item:hover { background: rgba(56, 189, 248, 0.2); }
+
+    .build-btn {
+      background: #16a34a;
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .build-btn.active { background: #dc2626; }
+
+    /* ESTADO / AVISO */
+    .status-banner {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11.5px;
+      color: #e2e8f0;
+      pointer-events: none;
+      max-width: 92vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* MINIMAPA CON NOMBRES DE CALLES */
+    .minimap-wrap {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      z-index: 25;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    }
+    canvas#minimapCanvas {
+      display: block;
+      width: 148px;
+      height: 148px;
+    }
+
+    /* JOYSTICK MULTI-TOUCH IZQUIERDO */
+    .joystick-zone {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 48vw;
+      height: 45vh;
+      z-index: 18;
+      touch-action: none;
+    }
+    .joystick-base {
+      position: fixed;
+      left: max(20px, env(safe-area-inset-left));
+      bottom: max(24px, env(safe-area-inset-bottom));
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.58);
+      border: 2px solid rgba(125, 211, 252, 0.35);
+      pointer-events: none;
+      z-index: 18;
+    }
+    .joystick-stick {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #7dd3fc, #0284c7);
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      transform: translate(0px, 0px);
+    }
+
+    @media (max-width: 640px) {
+      canvas#minimapCanvas { width: 112px; height: 112px; }
+      .top-bar { max-width: calc(100vw - 134px); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="search-box">
+      <input id="streetSearch" class="search-input" type="text" placeholder="Buscar calle..." autocomplete="off" />
+      <div id="streetResults" class="search-results"></div>
+    </div>
+
+    <select id="buildTypeSelect" class="build-select">
+      <option value="tienda">🏪 Tienda</option>
+      <option value="casa">🏠 Casa</option>
+    </select>
+
+    <input id="buildNameInput" class="build-input" type="text" placeholder="Nombre del local/casa" />
+    <button id="buildToggleBtn" class="build-btn" type="button">Proponer Casa / Tienda</button>
+  </div>
+
+  <div class="minimap-wrap">
+    <canvas id="minimapCanvas" width="148" height="148"></canvas>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="joystick-zone" id="joystickZone"></div>
+  <div class="joystick-base" id="joystickBase">
+    <div class="joystick-stick" id="joystickStick"></div>
+  </div>
+
+  <div class="status-banner" id="statusBanner">Cargando mapa...</div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/map-loader.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>
