@@ -19,23 +19,42 @@ export function crearSpriteEmoji(emoji, size = 4.2, yOffset = 2.2) {
     return sprite;
 }
 
+export function crearCartelCalle(texto) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(16, 16, 480, 64);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(16, 16, 480, 64);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto.slice(0, 26), 256, 48);
+
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(16, 3, 1);
+    sprite.position.y = 2.5;
+    return sprite;
+}
+
 export function crearMallaConstruccion(tipo) {
     const group = new THREE.Group();
     const s = CFG.tileSize * 0.78;
 
     if (tipo === 'asfalto') {
-        const geo = new THREE.BoxGeometry(CFG.tileSize, 0.16, CFG.tileSize);
-        const mat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.9 });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.y = 0.08;
-        group.add(mesh);
-
-        const linea = new THREE.Mesh(
-            new THREE.BoxGeometry(0.3, 0.18, CFG.tileSize * 0.45),
-            new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(CFG.tileSize, 0.22, CFG.tileSize),
+            new THREE.MeshStandardMaterial({ color: 0x090b0f, roughness: 0.85 })
         );
-        linea.position.y = 0.09;
-        group.add(linea);
+        mesh.position.y = 0.12;
+        group.add(mesh);
         return group;
     }
 

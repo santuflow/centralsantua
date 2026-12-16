@@ -1,15 +1,11 @@
 export const CFG = {
     tileSize: 6,
-    gridSize: 64,          // 64x64 celdas centradas en (0, 0)
-    playerSpeed: 14,
+    gridSize: 96,
+    playerSpeed: 15,
     playerEmoji: '😎',
-    storageKey: 'marketquilmes_simple_v1'
+    storageKey: 'marketquilmes_real_v1'
 };
 
-// 0 = Manzana (casas y comercios)
-// 1 = Calle (solo asfalto)
-// 2 = Vereda (árboles)
-// 3 = Zona segura (puestos de venta / encuentro)
 export const ZONA = {
     MANZANA: 0,
     CALLE: 1,
@@ -23,28 +19,28 @@ export const ITEMS = {
         emoji: '🛣️',
         permitido: [ZONA.CALLE],
         solido: false,
-        error: 'El asfalto solo va en las calles.'
+        error: 'El asfalto solo va sobre las calles reales.'
     },
     casa: {
         nombre: 'Casa',
         emoji: '🏠',
         permitido: [ZONA.MANZANA],
         solido: true,
-        error: 'Las casas solo van dentro de las manzanas.'
+        error: 'Las casas solo van en las manzanas (fuera de la calle).'
     },
     comercio: {
         nombre: 'Comercio',
         emoji: '🏪',
         permitido: [ZONA.MANZANA],
         solido: true,
-        error: 'Los comercios solo van dentro de las manzanas.'
+        error: 'Los comercios solo van en las manzanas.'
     },
     arbol: {
         nombre: 'Árbol',
         emoji: '🌳',
         permitido: [ZONA.VEREDA, ZONA.SEGURA],
         solido: true,
-        error: 'Los árboles solo van en vereda o zona segura.'
+        error: 'Los árboles van en veredas o zonas seguras.'
     },
     venta: {
         nombre: 'Venta / Encuentro',
@@ -57,6 +53,6 @@ export const ITEMS = {
 
 export const ZONAS_SEGURAS = [
     { nombre: 'Plaza San Martín', x: 0, z: 0, radio: 2 },
-    { nombre: 'Estación Quilmes', x: -48, z: -24, radio: 2 },
-    { nombre: 'Peatonal Rivadavia', x: 36, z: 12, radio: 2 }
+    { nombre: 'Estación Quilmes', x: -55, z: -25, radio: 2 },
+    { nombre: 'Peatonal Rivadavia', x: 40, z: 15, radio: 2 }
 ];
