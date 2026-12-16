@@ -4,26 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MarketQuilmes 3D</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #ffffff; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; touch-action: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; touch-action: none; }
 
-    #realMap {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 1;
-      pointer-events: none;
-    }
-    #realMap .leaflet-tile-pane {
-      filter: grayscale(100%) brightness(1.55) contrast(0.32);
-      opacity: 0.78;
-    }
-    .leaflet-control-attribution, .leaflet-control-zoom { display: none !important; }
-
-    #threeCanvas {
+    #sceneCanvas {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -57,6 +42,7 @@
       font-size: 12px;
       outline: none;
       user-select: text;
+      max-width: 210px;
     }
 
     .ui-btn {
@@ -70,7 +56,6 @@
       cursor: pointer;
     }
     .ui-btn.active { background: #dc2626; }
-    .ui-btn.secondary { background: #1d4ed8; }
     .ui-btn.ghost { background: #e2e8f0; color: #0f172a; }
 
     .minimap-box {
@@ -86,23 +71,10 @@
       background: #ffffff;
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
     }
-    #minimapReal {
+    #minimapCanvas {
       width: 100%;
       height: 100%;
-    }
-    .minimap-dot {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 9px;
-      height: 9px;
-      margin-left: -4.5px;
-      margin-top: -4.5px;
-      border-radius: 50%;
-      background: #dc2626;
-      border: 2px solid #ffffff;
-      z-index: 25;
-      pointer-events: none;
+      display: block;
     }
 
     .hint {
@@ -141,20 +113,12 @@
 </head>
 <body>
 
-  <div id="realMap"></div>
-  <canvas id="threeCanvas"></canvas>
+  <canvas id="sceneCanvas"></canvas>
 
   <div class="toolbar">
-    <input id="streetJumpInput" class="ui-input" type="text" placeholder="Ir a calle..." />
-    <button id="goStreetBtn" class="ui-btn secondary" type="button">Ir</button>
+    <input id="streetNameInput" class="ui-input" type="text" placeholder="Nombre calle / local..." />
 
-    <select id="modelKind" class="ui-select">
-      <option value="asfalto">🛣️ Asfalto</option>
-      <option value="calle">🛤️ Calle</option>
-      <option value="negocio">🏪 Negocio 3D</option>
-      <option value="casa">🏠 Casa 3D</option>
-      <option value="arbol">🌳 Árbol 3D</option>
-    </select>
+    <select id="modelSelect" class="ui-select" title="Elegir modelo 3D"></select>
 
     <button id="rotLeftBtn" class="ui-btn" type="button">⟲ 15°</button>
     <button id="rotRightBtn" class="ui-btn" type="button">⟳ 15°</button>
@@ -164,17 +128,16 @@
   </div>
 
   <div class="minimap-box">
-    <div id="minimapReal"></div>
-    <div class="minimap-dot"></div>
+    <canvas id="minimapCanvas" width="128" height="128"></canvas>
   </div>
 
   <div class="joy-zone" id="joyZone"></div>
   <div class="joy-base" id="joyBase"><div class="joy-stick" id="joyStick"></div></div>
 
-  <div class="hint" id="hint">Cargando...</div>
+  <div class="hint" id="hint">Cargando escena 3D...</div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="./js/config.js"></script>
   <script src="./js/models-3d.js"></script>
   <script src="./js/game-3d.js"></script>

@@ -1,134 +1,64 @@
 (() => {
   const THREE = window.THREE;
+  const CFG = window.MarketConfig;
 
-  function toon(color) {
+  function toonMat(color) {
     return new THREE.MeshToonMaterial({ color });
   }
 
-  function buildAsphalt() {
-    const g = new THREE.Group();
-
-    const road = new THREE.Mesh(
-      new THREE.BoxGeometry(10.5, 0.24, 15.5),
-      toon(0x1e293b)
-    );
-    road.position.y = 0.12;
-    road.receiveShadow = true;
-    g.add(road);
-
-    const centerLine = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 0.27, 13.0),
-      new THREE.MeshBasicMaterial({ color: 0xf8fafc })
-    );
-    centerLine.position.y = 0.14;
-    g.add(centerLine);
-
-    return g;
+  function setShadows(group, cast = true, receive = true) {
+    group.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = cast;
+        obj.receiveShadow = receive;
+      }
+    });
+    return group;
   }
 
-  function buildStreet() {
-    const g = new THREE.Group();
-
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(12.0, 0.22, 15.5),
-      toon(0x334155)
+  function isRoadOrGround(key) {
+    return (
+      key.startsWith('Road_') ||
+      key.startsWith('Bridge_') ||
+      key.startsWith('Ground_') ||
+      key === 'River_Tile'
     );
-    base.position.y = 0.11;
-    base.receiveShadow = true;
-    g.add(base);
-
-    const curbLeft = new THREE.Mesh(
-      new THREE.BoxGeometry(0.65, 0.34, 15.5),
-      toon(0xcbd5e1)
-    );
-    curbLeft.position.set(-6.1, 0.17, 0);
-    curbLeft.receiveShadow = true;
-    g.add(curbLeft);
-
-    const curbRight = curbLeft.clone();
-    curbRight.position.x = 6.1;
-    g.add(curbRight);
-
-    return g;
   }
 
-  function buildShop() {
-    const g = new THREE.Group();
-
-    const walls = new THREE.Mesh(
-      new THREE.BoxGeometry(7.2, 4.4, 6.2),
-      toon(0xfbbf24)
-    );
-    walls.position.y = 2.2;
-    walls.castShadow = true;
-    walls.receiveShadow = true;
-    g.add(walls);
-
-    const awning = new THREE.Mesh(
-      new THREE.BoxGeometry(7.5, 0.65, 1.5),
-      toon(0xdc2626)
-    );
-    awning.position.set(0, 3.1, 3.3);
-    awning.rotation.x = 0.25;
-    awning.castShadow = true;
-    g.add(awning);
-
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(5.3, 2.0, 4),
-      toon(0x1d4ed8)
-    );
-    roof.position.y = 5.4;
-    roof.rotation.y = Math.PI / 4;
-    roof.castShadow = true;
-    g.add(roof);
-
-    return g;
+  function isTreeOrRock(key) {
+    return key.startsWith('Tree_') || key.startsWith('Rock');
   }
 
-  function buildHouse() {
+  function buildFallback(key) {
     const g = new THREE.Group();
 
-    const walls = new THREE.Mesh(
-      new THREE.BoxGeometry(6.6, 3.9, 6.0),
-      toon(0xf8fafc)
+    if (isRoadOrGround(key)) {
+      const road = new THREE.Mesh(
+        new THREE.BoxGeometry(10.6, 0.24, 15.6),
+        toonMat(0x334155)
+      );
+      road.position.y = 0.12;
+      g.add(road);
+      return setShadows(g, false, true);
+    }
+
+    if (isTreeOrRock(key)) {
+      const crown = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(2.1, 0),
+        toonMat(key.startsWith('Rock') ? 0x64748b : 0x16a34a)
+      );
+      crown.position.y = 2.2;
+      g.add(crown);
+      return setShadows(g, true, true);
+    }
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(6.5, 4.0, 6.0),
+      toonMat(0x3b82f6)
     );
-    walls.position.y = 1.95;
-    walls.castShadow = true;
-    walls.receiveShadow = true;
-    g.add(walls);
-
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(5.1, 2.3, 4),
-      toon(0xea580c)
-    );
-    roof.position.y = 5.05;
-    roof.rotation.y = Math.PI / 4;
-    roof.castShadow = true;
-    g.add(roof);
-
-    return g;
-  }
-
-  function buildTree() {
-    const g = new THREE.Group();
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.65, 2.5, 8),
-      toon(0x78350f)
-    );
-    trunk.position.y = 1.25;
-    trunk.castShadow = true;
-    g.add(trunk);
-
-    const crown = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(2.4, 0),
-      toon(0x16a34a)
-    );
-    crown.position.y = 3.7;
-    crown.castShadow = true;
-    g.add(crown);
-
-    return g;
+    body.position.y = 2.0;
+    g.add(body);
+    return setShadows(g, true, true);
   }
 
   function buildPlayer() {
@@ -136,37 +66,97 @@
 
     const body = new THREE.Mesh(
       new THREE.CylinderGeometry(0.65, 0.78, 1.8, 12),
-      toon(0xe11d48)
+      toonMat(0xe11d48)
     );
     body.position.y = 1.2;
-    body.castShadow = true;
     g.add(body);
 
     const head = new THREE.Mesh(
       new THREE.SphereGeometry(0.72, 14, 14),
-      toon(0xfde68a)
+      toonMat(0xfde68a)
     );
     head.position.y = 2.55;
-    head.castShadow = true;
     g.add(head);
 
-    return g;
+    return setShadows(g, true, false);
+  }
+
+  const gltfCache = new Map();
+  let gltfLoader = null;
+
+  function getLoader() {
+    if (!gltfLoader && THREE.GLTFLoader) {
+      gltfLoader = new THREE.GLTFLoader();
+    }
+    return gltfLoader;
+  }
+
+  function normalizeBaseToZero(obj) {
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    if (isFinite(box.min.y)) {
+      obj.position.y -= box.min.y;
+    }
+  }
+
+  function create(modelKey, onGlbLoaded) {
+    const key = modelKey || (CFG.customModels && CFG.customModels.defaultKey) || 'Commercial_N1';
+    const wrapper = new THREE.Group();
+    wrapper.add(buildFallback(key));
+
+    const useGlb = !!(CFG && CFG.customModels && CFG.customModels.useGlbModels);
+    const url = useGlb && CFG.customModels.paths ? CFG.customModels.paths[key] : null;
+    const loader = url ? getLoader() : null;
+
+    if (!loader || !url) return wrapper;
+
+    const applyScene = (loadedScene) => {
+      const model = loadedScene.clone(true);
+      const sc = (CFG.customModels.scales && CFG.customModels.scales[key]) || 1;
+      model.scale.setScalar(sc);
+      normalizeBaseToZero(model);
+      setShadows(model, !isRoadOrGround(key), true);
+
+      wrapper.clear();
+      wrapper.add(model);
+      if (typeof onGlbLoaded === 'function') onGlbLoaded(wrapper);
+    };
+
+    if (gltfCache.has(url)) {
+      applyScene(gltfCache.get(url));
+      return wrapper;
+    }
+
+    loader.load(
+      url,
+      (gltf) => {
+        if (gltf && gltf.scene) {
+          gltfCache.set(url, gltf.scene);
+          applyScene(gltf.scene);
+        }
+      },
+      undefined,
+      () => {
+        // Mantiene el fallback si falta o falla ese archivo
+      }
+    );
+
+    return wrapper;
   }
 
   window.MarketModels3D = {
-    create(kind) {
-      if (kind === 'asfalto') return buildAsphalt();
-      if (kind === 'calle') return buildStreet();
-      if (kind === 'negocio') return buildShop();
-      if (kind === 'casa') return buildHouse();
-      if (kind === 'arbol') return buildTree();
-      return buildShop();
+    create,
+    getList() {
+      return (CFG.customModels && CFG.customModels.list) || ['Commercial_N1'];
     },
-    getRadius(kind) {
-      if (kind === 'asfalto' || kind === 'calle') return 0;
-      if (kind === 'arbol') return 1.7;
-      if (kind === 'casa') return 3.9;
-      return 4.2;
+    getRadius(modelKey) {
+      if (CFG.customModels && CFG.customModels.radii && typeof CFG.customModels.radii[modelKey] === 'number') {
+        return CFG.customModels.radii[modelKey];
+      }
+      return isRoadOrGround(modelKey) ? 0 : 3.8;
+    },
+    isRoadKind(modelKey) {
+      return isRoadOrGround(modelKey);
     },
     createPlayer: buildPlayer
   };

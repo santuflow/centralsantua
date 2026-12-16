@@ -1,95 +1,47 @@
 (() => {
-  const L = window.L;
   const THREE = window.THREE;
   const CFG = window.MarketConfig;
   const Models = window.MarketModels3D;
-
-  const DEG_LAT = 1 / 111320;
-  const degLng = (lat) => 1 / (111320 * Math.cos((lat * Math.PI) / 180));
-
-  const originLat = CFG.start.lat;
-  const originLng = CFG.start.lng;
-  let curLat = originLat;
-  let curLng = originLng;
 
   const hintEl = document.getElementById('hint');
   function setHint(msg) {
     if (hintEl) hintEl.textContent = msg;
   }
 
-  // Inicialización segura de mapas Leaflet (nunca rompe el juego si falla un tile)
-  let realMap = null;
-  let minimap = null;
-  let tileErrorCount = 0;
-
-  function createSafeTileLayer(mapInstance) {
-    if (!mapInstance || !L || !L.tileLayer) return;
-    const layer = L.tileLayer(CFG.tiles.url, {
-      maxZoom: CFG.tiles.maxZoom,
-      crossOrigin: true
-    });
-    layer.on('tileerror', () => {
-      tileErrorCount += 1;
-      if (tileErrorCount === 3) {
-        setHint('Aviso: algún tile de OSM tardó o fue bloqueado; el 3D sigue funcionando normal.');
-      }
-    });
-    layer.addTo(mapInstance);
-  }
-
-  try {
-    if (L && L.map) {
-      realMap = L.map('realMap', {
-        center: [curLat, curLng],
-        zoom: CFG.start.zoomMain,
-        zoomControl: false,
-        attributionControl: false,
-        dragging: false,
-        scrollWheelZoom: false,
-        doubleClickZoom: false,
-        boxZoom: false,
-        keyboard: false
-      });
-      createSafeTileLayer(realMap);
-
-      minimap = L.map('minimapReal', {
-        center: [curLat, curLng],
-        zoom: CFG.start.zoomMinimap,
-        zoomControl: false,
-        attributionControl: false,
-        dragging: false,
-        scrollWheelZoom: false,
-        doubleClickZoom: false
-      });
-      createSafeTileLayer(minimap);
-    }
-  } catch (_) {
-    realMap = null;
-    minimap = null;
-  }
-
-  // Escena 3D Three.js
-  const threeCanvas = document.getElementById('threeCanvas');
-  const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, alpha: true });
+  const sceneCanvas = document.getElementById('sceneCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: sceneCanvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 500);
+  scene.background = new THREE.Color(CFG.world.groundColor);
+  scene.fog = new THREE.Fog(CFG.world.groundColor, 160, 460);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x64748b, 1.2));
-  const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
-  sun.position.set(40, 70, 35);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 650);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.3));
+  const sun = new THREE.DirectionalLight(0xfffbeb, 1.3);
+  sun.position.set(45, 75, 40);
   sun.castShadow = true;
   scene.add(sun);
 
-  const groundPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(3000, 3000),
-    new THREE.MeshBasicMaterial({ visible: false })
+  const groundMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(CFG.world.groundSizeMeters, CFG.world.groundSizeMeters),
+    new THREE.MeshToonMaterial({ color: CFG.world.groundColor })
   );
-  groundPlane.rotation.x = -Math.PI / 2;
-  scene.add(groundPlane);
+  groundMesh.rotation.x = -Math.PI / 2;
+  groundMesh.receiveShadow = true;
+  scene.add(groundMesh);
+
+  const gridHelper = new THREE.GridHelper(
+    CFG.world.groundSizeMeters,
+    Math.round(CFG.world.groundSizeMeters / CFG.world.blockGridMeters),
+    0xcbd5e1,
+    CFG.world.gridLineColor
+  );
+  gridHelper.position.y = 0.02;
+  scene.add(gridHelper);
 
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
@@ -99,57 +51,75 @@
 
   let playerX = 0;
   let playerZ = 0;
-  const placedItems = []; // { kind, x, z, rotY, radius, mesh }
+
+  // Cada elemento: { modelKey, name, x, z, rotY, radius, mesh }
+  const placedItems = [];
 
   let placing = false;
   let manualRot = 0;
-  let selectedKind = 'asfalto';
+
+  const modelList = Models.getList();
+  let selectedKey = (CFG.customModels && CFG.customModels.defaultKey) || modelList[0] || 'Commercial_N1';
+
   let previewObj = null;
   let candidate = { x: 0, z: 0, rotY: 0, valid: false, reason: '' };
 
-  const modelKindEl = document.getElementById('modelKind');
+  const streetNameInput = document.getElementById('streetNameInput');
+  const modelSelectEl = document.getElementById('modelSelect');
   const rotLeftBtn = document.getElementById('rotLeftBtn');
   const rotRightBtn = document.getElementById('rotRightBtn');
   const rotResetBtn = document.getElementById('rotResetBtn');
   const placeBtn = document.getElementById('placeToggleBtn');
   const undoBtn = document.getElementById('undoBtn');
-  const streetJumpInput = document.getElementById('streetJumpInput');
-  const goStreetBtn = document.getElementById('goStreetBtn');
 
-  function withinLimit(x, z) {
-    if (!CFG.playableZone || !CFG.playableZone.enabled) return true;
-    return Math.hypot(x, z) <= CFG.playableZone.maxRadiusMeters;
+  function populateModelSelect() {
+    if (!modelSelectEl) return;
+    modelSelectEl.innerHTML = '';
+    for (const key of modelList) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = key.replace(/_/g, ' ');
+      if (key === selectedKey) opt.selected = true;
+      modelSelectEl.appendChild(opt);
+    }
   }
+  populateModelSelect();
 
-  function snapCoord(val) {
-    const g = CFG.placement.gridMeters || 1;
-    return Math.round(val / g) * g;
+  const mmCanvas = document.getElementById('minimapCanvas');
+  const mmCtx = mmCanvas.getContext('2d');
+
+  function snapCoord(v) {
+    const step = CFG.placement.gridMeters || 2;
+    return Math.round(v / step) * step;
   }
 
   function saveWorld() {
     try {
-      const serializable = placedItems.map(({ kind, x, z, rotY, radius }) => ({
-        kind, x, z, rotY, radius
-      }));
-      localStorage.setItem(CFG.storageKey, JSON.stringify({
+      const data = {
         playerX,
         playerZ,
-        items: serializable
-      }));
+        items: placedItems.map(({ modelKey, name, x, z, rotY, radius }) => ({
+          modelKey, name, x, z, rotY, radius
+        }))
+      };
+      localStorage.setItem(CFG.storageKey, JSON.stringify(data));
     } catch (_) {}
   }
 
-  function spawnItem(itemData) {
-    const mesh = Models.create(itemData.kind);
-    mesh.position.set(itemData.x, 0, itemData.z);
-    mesh.rotation.y = itemData.rotY;
+  function addItemToWorld(item) {
+    const key = item.modelKey || item.kind || selectedKey;
+    const mesh = Models.create(key);
+    mesh.position.set(item.x, 0, item.z);
+    mesh.rotation.y = item.rotY;
     worldGroup.add(mesh);
+
     placedItems.push({
-      kind: itemData.kind,
-      x: itemData.x,
-      z: itemData.z,
-      rotY: itemData.rotY,
-      radius: itemData.radius != null ? itemData.radius : Models.getRadius(itemData.kind),
+      modelKey: key,
+      name: (item.name || '').trim(),
+      x: item.x,
+      z: item.z,
+      rotY: item.rotY,
+      radius: typeof item.radius === 'number' ? item.radius : Models.getRadius(key),
       mesh
     });
   }
@@ -165,8 +135,9 @@
       }
       if (Array.isArray(parsed.items)) {
         for (const it of parsed.items) {
-          if (it && it.kind && typeof it.x === 'number' && typeof it.z === 'number') {
-            spawnItem(it);
+          const key = it && (it.modelKey || it.kind);
+          if (key && typeof it.x === 'number' && typeof it.z === 'number') {
+            addItemToWorld({ ...it, modelKey: key });
           }
         }
       }
@@ -179,7 +150,7 @@
       previewObj = null;
     }
     if (!placing) return;
-    previewObj = Models.create(selectedKind);
+    previewObj = Models.create(selectedKey);
     previewObj.traverse((c) => {
       if (c.isMesh) {
         c.material = c.material.clone();
@@ -190,14 +161,17 @@
     scene.add(previewObj);
   }
 
-  modelKindEl.onchange = (e) => {
-    selectedKind = e.target.value;
-    rebuildPreview();
-  };
+  if (modelSelectEl) {
+    modelSelectEl.onchange = (e) => {
+      selectedKey = e.target.value;
+      rebuildPreview();
+      setHint(`Modelo seleccionado: ${selectedKey}`);
+    };
+  }
 
   function updateRotHint() {
     const deg = Math.round(((manualRot * 180) / Math.PI) % 360);
-    setHint(`Rotación: ${deg}°`);
+    setHint(`Rotación actual: ${deg}°`);
   }
 
   rotLeftBtn.onclick = () => {
@@ -218,38 +192,37 @@
     placeBtn.classList.toggle('active', placing);
     placeBtn.textContent = placing ? 'Salir Colocar' : 'Colocar 3D';
     rebuildPreview();
-    setHint(placing ? 'Modo colocar activo: verde = encaja, rojo = encimado o fuera del límite.' : 'Modo caminar activo.');
+    setHint(
+      placing
+        ? `Colocando "${selectedKey}". Tocá o hacé clic para poner.`
+        : 'Modo caminar activo.'
+    );
   };
 
   undoBtn.onclick = () => {
-    const last = placedItems.pop();
-    if (!last) {
+    const removed = placedItems.pop();
+    if (!removed) {
       setHint('No hay objetos para deshacer.');
       return;
     }
-    if (last.mesh) worldGroup.remove(last.mesh);
+    if (removed.mesh) worldGroup.remove(removed.mesh);
     saveWorld();
-    setHint(`Se quitó el último objeto (${placedItems.length} restantes).`);
+    setHint(`Quitado el último objeto (${placedItems.length} restantes).`);
   };
 
-  function evaluatePlacement(kind, rawX, rawZ) {
+  function evaluatePlacement(key, rawX, rawZ) {
     const sx = snapCoord(rawX);
     const sz = snapCoord(rawZ);
-
-    if (!withinLimit(sx, sz)) {
-      return { x: sx, z: sz, rotY: manualRot, valid: false, reason: `Fuera del límite (${CFG.playableZone.maxRadiusMeters}m).` };
-    }
-
-    const isRoad = kind === 'asfalto' || kind === 'calle';
-    const rNew = Models.getRadius(kind);
+    const isRoad = Models.isRoadKind(key);
+    const rNew = Models.getRadius(key);
 
     for (const it of placedItems) {
       const dist = Math.hypot(sx - it.x, sz - it.z);
-      const otherIsRoad = it.kind === 'asfalto' || it.kind === 'calle';
+      const otherIsRoad = Models.isRoadKind(it.modelKey);
 
       if (isRoad && otherIsRoad) {
         if (dist < CFG.placement.minRoadSpacing) {
-          return { x: sx, z: sz, rotY: manualRot, valid: false, reason: 'Muy encimado con otro tramo de calle/asfalto.' };
+          return { x: sx, z: sz, rotY: manualRot, valid: false, reason: 'Muy encimado con otra calle/tramo.' };
         }
       } else if (!isRoad && it.radius > 0) {
         if (dist < rNew + it.radius + 1.0) {
@@ -258,22 +231,26 @@
       }
     }
 
-    return { x: sx, z: sz, rotY: manualRot, valid: true, reason: 'Alineado y listo.' };
+    return { x: sx, z: sz, rotY: manualRot, valid: true, reason: 'Listo para colocar.' };
   }
 
-  function updatePreview(clientX, clientY) {
-    if (!placing || !previewObj) return;
+  const raycaster = new THREE.Raycaster();
+  function hitGround(clientX, clientY) {
     const ndc = new THREE.Vector2(
       (clientX / window.innerWidth) * 2 - 1,
       -(clientY / window.innerHeight) * 2 + 1
     );
-    const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObject(groundPlane, false);
-    if (!hits.length) return;
+    const hits = raycaster.intersectObject(groundMesh, false);
+    return hits.length ? hits[0].point : null;
+  }
 
-    const pt = hits[0].point;
-    const ev = evaluatePlacement(selectedKind, pt.x, pt.z);
+  function updatePreview(clientX, clientY) {
+    if (!placing || !previewObj) return;
+    const pt = hitGround(clientX, clientY);
+    if (!pt) return;
+
+    const ev = evaluatePlacement(selectedKey, pt.x, pt.z);
     candidate = ev;
 
     previewObj.position.set(ev.x, 0, ev.z);
@@ -285,38 +262,6 @@
     });
   }
 
-  async function jumpToPlace() {
-    const q = streetJumpInput.value.trim();
-    if (!q) return;
-    setHint('Buscando dirección...');
-    try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q + ', Quilmes, Buenos Aires')}`;
-      const res = await fetch(url);
-      const arr = await res.json();
-      if (arr && arr.length) {
-        const nx = (parseFloat(arr[0].lon) - originLng) / degLng(originLat);
-        const nz = -(parseFloat(arr[0].lat) - originLat) / DEG_LAT;
-        if (!withinLimit(nx, nz)) {
-          setHint(`Ese punto supera el límite actual (${CFG.playableZone.maxRadiusMeters}m).`);
-          return;
-        }
-        playerX = nx;
-        playerZ = nz;
-        saveWorld();
-        setHint(`Ubicado en: ${arr[0].display_name.split(',')[0]}`);
-      } else {
-        setHint('No se encontró esa dirección.');
-      }
-    } catch (_) {
-      setHint('No se pudo consultar el buscador ahora.');
-    }
-  }
-  goStreetBtn.onclick = jumpToPlace;
-  streetJumpInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') jumpToPlace();
-  });
-
-  // Joystick multi-touch izquierdo
   const joyZone = document.getElementById('joyZone');
   const joyBase = document.getElementById('joyBase');
   const joyStick = document.getElementById('joyStick');
@@ -362,12 +307,12 @@
   joyZone.addEventListener('pointercancel', endJoy);
   joyZone.addEventListener('lostpointercapture', resetJoy);
 
-  threeCanvas.addEventListener('pointermove', (e) => {
+  sceneCanvas.addEventListener('pointermove', (e) => {
     if (!placing || e.pointerId === joyId) return;
     updatePreview(e.clientX, e.clientY);
   });
 
-  threeCanvas.addEventListener('pointerdown', (e) => {
+  sceneCanvas.addEventListener('pointerdown', (e) => {
     if (!placing || e.pointerId === joyId) return;
     updatePreview(e.clientX, e.clientY);
     if (!candidate.valid) {
@@ -375,20 +320,28 @@
       return;
     }
 
-    spawnItem({
-      kind: selectedKind,
+    const customName = streetNameInput ? streetNameInput.value.trim() : '';
+    addItemToWorld({
+      modelKey: selectedKey,
+      name: customName,
       x: candidate.x,
       z: candidate.z,
       rotY: candidate.rotY,
-      radius: Models.getRadius(selectedKind)
+      radius: Models.getRadius(selectedKey)
     });
     saveWorld();
-    setHint(`✅ ${selectedKind} colocado (${placedItems.length} en total).`);
+
+    setHint(
+      customName
+        ? `✅ ${selectedKey} ("${customName}") colocado.`
+        : `✅ ${selectedKey} colocado (${placedItems.length} en total).`
+    );
   });
 
-  // Colisión sólida contra casas, negocios y árboles
   function canMoveTo(nx, nz) {
-    if (!withinLimit(nx, nz)) return false;
+    const halfLimit = CFG.world.groundSizeMeters * 0.45;
+    if (Math.abs(nx) > halfLimit || Math.abs(nz) > halfLimit) return false;
+
     for (const it of placedItems) {
       if (it.radius <= 0) continue;
       if (Math.hypot(nx - it.x, nz - it.z) < CFG.player.radius + it.radius) {
@@ -407,9 +360,46 @@
     keys[e.key.toLowerCase()] = false;
   });
 
-  let last = performance.now();
-  let lastSync = 0;
+  function renderMinimap() {
+    const w = mmCanvas.width;
+    const h = mmCanvas.height;
+    mmCtx.clearRect(0, 0, w, h);
+    mmCtx.fillStyle = '#ffffff';
+    mmCtx.fillRect(0, 0, w, h);
 
+    const span = 340;
+    const scale = (w - 16) / span;
+    const toMM = (wx, wz) => ({
+      x: w / 2 + (wx - playerX) * scale,
+      y: h / 2 + (wz - playerZ) * scale
+    });
+
+    mmCtx.font = 'bold 9px sans-serif';
+    mmCtx.textAlign = 'center';
+
+    for (const it of placedItems) {
+      const mp = toMM(it.x, it.z);
+      if (Models.isRoadKind(it.modelKey)) {
+        mmCtx.fillStyle = '#334155';
+        mmCtx.fillRect(mp.x - 4, mp.y - 2, 8, 4);
+      } else {
+        mmCtx.fillStyle = it.modelKey.startsWith('Tree_') ? '#16a34a' : '#2563eb';
+        mmCtx.fillRect(mp.x - 2.5, mp.y - 2.5, 5, 5);
+      }
+
+      if (it.name) {
+        mmCtx.fillStyle = '#0f172a';
+        mmCtx.fillText(it.name, mp.x, mp.y - 4);
+      }
+    }
+
+    mmCtx.fillStyle = '#dc2626';
+    mmCtx.beginPath();
+    mmCtx.arc(w / 2, h / 2, 4, 0, Math.PI * 2);
+    mmCtx.fill();
+  }
+
+  let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -433,20 +423,12 @@
     }
 
     playerGroup.position.set(playerX, 0, playerZ);
-    groundPlane.position.set(playerX, 0, playerZ);
 
     camera.position.set(playerX, CFG.player.cameraHeight, playerZ + CFG.player.cameraBack);
     camera.lookAt(playerX, 1, playerZ);
 
-    if (now - lastSync > 85) {
-      lastSync = now;
-      curLat = originLat - playerZ * DEG_LAT;
-      curLng = originLng + playerX * degLng(originLat);
-      if (realMap) realMap.setView([curLat, curLng], CFG.start.zoomMain, { animate: false });
-      if (minimap) minimap.setView([curLat, curLng], CFG.start.zoomMinimap, { animate: false });
-    }
-
     renderer.render(scene, camera);
+    renderMinimap();
     requestAnimationFrame(loop);
   }
 
@@ -454,11 +436,9 @@
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    if (realMap) realMap.invalidateSize();
-    if (minimap) minimap.invalidateSize();
   });
 
   loadWorld();
-  setHint('Listo en el servidor. Usá Colocar 3D, rotá con 15° y caminá con joystick o WASD.');
+  setHint('Elegí un modelo del pack65 y tocá "Colocar 3D" para probar.');
   requestAnimationFrame(loop);
 })();
