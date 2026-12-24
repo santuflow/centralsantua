@@ -1,95 +1,144 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MarketQuilmes</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-        body { overflow: hidden; background: #0b1120; color: #fff; font-family: sans-serif; }
-        canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
-        #hud-zona {
-            position: fixed; top: 12px; left: 12px; z-index: 10;
-            background: rgba(15, 23, 42, 0.9); padding: 8px 12px; border-radius: 8px;
-            font-weight: bold; border: 1px solid rgba(255,255,255,0.15);
-        }
-        #minimap-box {
-            position: fixed; top: 12px; right: 12px; z-index: 10;
-            background: rgba(15, 23, 42, 0.92); padding: 6px; border-radius: 10px;
-            border: 1px solid rgba(255,255,255,0.18);
-        }
-        #minimap {
-            display: block; width: 150px; height: 150px; border-radius: 6px;
-        }
-        #toast {
-            position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
-            background: #b91c1c; padding: 8px 14px; border-radius: 8px; font-size: 13px;
-            opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 20;
-        }
-        #joy-zone {
-            position: fixed; bottom: 90px; left: 18px; width: 100px; height: 100px;
-            border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25); z-index: 15;
-        }
-        #joy-knob {
-            position: relative; top: 30px; left: 30px; width: 40px; height: 40px;
-            border-radius: 50%; background: #38bdf8;
-        }
-        #btn-accion {
-            position: fixed; bottom: 96px; right: 18px; width: 60px; height: 60px;
-            border-radius: 50%; background: #16a34a; color: #fff; border: none; font-size: 24px; z-index: 15;
-        }
-        #hotbar {
-            position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-            display: flex; gap: 6px; background: rgba(15,23,42,0.92); padding: 6px; border-radius: 10px; z-index: 15;
-        }
-        .tool {
-            background: #1e293b; color: #fff; border: 2px solid transparent;
-            border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px;
-        }
-        .tool.active { border-color: #38bdf8; }
-        #venta-modal {
-            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
-            align-items: center; justify-content: center; z-index: 30;
-        }
-        .modal-box {
-            background: #1e293b; padding: 16px; border-radius: 10px; width: 90%; max-width: 340px;
-            display: flex; flex-direction: column; gap: 8px;
-        }
-        .modal-box input { padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; }
-        .modal-box button { padding: 8px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MarketQuilmes - Comprá cerca. Vendé fácil.</title>
+
+  <!-- Fuente Inter y Remix Icons para íconos limpios -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" rel="stylesheet">
+
+  <!-- Leaflet CSS (Mapa interactivo gratis) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-    <div id="hud-zona">Zona: Zona Segura</div>
-    <div id="minimap-box">
-        <canvas id="minimap" width="150" height="150"></canvas>
-    </div>
-    <div id="toast"></div>
-    <canvas id="game-canvas"></canvas>
 
-    <div id="joy-zone"><div id="joy-knob"></div></div>
-    <button id="btn-accion">🔨</button>
-
-    <div id="hotbar">
-        <button class="tool active" data-tool="asfalto">🛣️ Asfalto</button>
-        <button class="tool" data-tool="casa">🏠 Casa</button>
-        <button class="tool" data-tool="comercio">🏪 Local</button>
-        <button class="tool" data-tool="arbol">🌳 Árbol</button>
-        <button class="tool" data-tool="venta">🤝 Venta</button>
-        <button class="tool" data-tool="borrar">🧹 Borrar</button>
+  <!-- ================= HEADER (PC & MÓVIL) ================= -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo"><i class="ri-map-pin-2-fill"></i></div>
+      <div class="brand-text">
+        <h1>MarketQuilmes</h1>
+        <span>Comprá cerca. Vendé fácil.</span>
+      </div>
     </div>
 
-    <div id="venta-modal">
-        <div class="modal-box">
-            <h3>Publicar en Zona Segura</h3>
-            <input id="venta-titulo" placeholder="¿Qué vendés?">
-            <input id="venta-precio" type="number" placeholder="Precio ($)">
-            <input id="venta-contacto" placeholder="WhatsApp / contacto">
-            <button id="btn-confirmar-venta" style="background:#2563eb;color:#fff;">Publicar</button>
-            <button id="btn-cancelar-venta" style="background:#475569;color:#fff;">Cancelar</button>
+    <!-- Navegación PC -->
+    <nav class="desktop-nav">
+      <a href="#" class="nav-link active"><i class="ri-map-pin-fill"></i> Mapa</a>
+      <a href="#" class="nav-link"><i class="ri-shopping-bag-3-line"></i> Productos</a>
+      <a href="#" class="nav-link"><i class="ri-store-2-line"></i> Mis Ventas</a>
+      <a href="#" class="nav-link"><i class="ri-message-3-line"></i> Mensajes <span class="badge">3</span></a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" title="Notificaciones"><i class="ri-notification-3-line"></i></button>
+      <div class="user-pill">
+        <img src="https://i.pravatar.cc/100?img=11" alt="Usuario">
+        <span class="desktop-only">Mi cuenta <i class="ri-arrow-down-s-line"></i></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de búsqueda móvil (igual a tu diseño de celular) -->
+  <div class="mobile-search-header">
+    <div class="search-box">
+      <i class="ri-search-line"></i>
+      <input type="text" id="mobileSearchInput" placeholder="¿Qué estás buscando?">
+    </div>
+    <div class="mobile-filter-pills">
+      <button class="pill"><i class="ri-map-pin-line"></i> Quilmes <i class="ri-arrow-down-s-line"></i></button>
+      <button class="pill pill-green"><i class="ri-focus-3-line"></i> <span id="mobileRadiusText">5 km</span> <i class="ri-arrow-down-s-line"></i></button>
+      <button class="pill pill-icon" id="openMobileFilters"><i class="ri-equalizer-line"></i></button>
+    </div>
+  </div>
+
+  <!-- ================= LAYOUT PRINCIPAL ================= -->
+  <main class="main-layout">
+
+    <!-- SIDEBAR IZQUIERDA (PC) -->
+    <aside class="sidebar-left">
+      <div class="search-box">
+        <i class="ri-search-line"></i>
+        <input type="text" id="searchInput" placeholder="¿Qué estás buscando?">
+      </div>
+
+      <div class="filter-section">
+        <h3>Radio de búsqueda</h3>
+        <div class="radius-group" id="radiusGroup">
+          <button data-km="1">1 km</button>
+          <button data-km="3" class="active">3 km</button>
+          <button data-km="5">5 km</button>
+          <button data-km="10">10 km</button>
+          <button data-km="20">20 km</button>
         </div>
-    </div>
+      </div>
 
-    <script type="module" src="./js/game-3d.js"></script>
+      <div class="filter-section">
+        <h3>Categorías</h3>
+        <ul class="category-list" id="categoryList">
+          <li data-cat="todos" class="active"><i class="ri-apps-2-line"></i> Todas</li>
+          <li data-cat="tecnologia"><i class="ri-macbook-line"></i> Tecnología</li>
+          <li data-cat="audio"><i class="ri-headphone-line"></i> Audio</li>
+          <li data-cat="deportes"><i class="ri-bike-line"></i> Deportes</li>
+          <li data-cat="indumentaria"><i class="ri-t-shirt-line"></i> Indumentaria</li>
+          <li data-cat="herramientas"><i class="ri-tools-line"></i> Herramientas</li>
+          <li data-cat="otros"><i class="ri-store-2-line"></i> Otros</li>
+        </ul>
+      </div>
+
+      <button class="btn-green-full" id="btnResetFilters">
+        <i class="ri-refresh-line"></i> Limpiar filtros
+      </button>
+    </aside>
+
+    <!-- CENTRO: MAPA + CARRUSEL DE PRODUCTOS -->
+    <section class="center-area">
+      <div class="map-wrapper">
+        <div id="map"></div>
+        <div class="map-floating-count">
+          <span class="dot-green"></span> <span id="productCount">0</span> productos cerca tuyo
+        </div>
+      </div>
+
+      <!-- Carrusel inferior "Productos cerca tuyo" (PC) -->
+      <div class="nearby-section">
+        <div class="nearby-header">
+          <h3><i class="ri-star-fill text-yellow"></i> Productos cerca tuyo</h3>
+          <a href="#" class="see-all">Ver todos <i class="ri-arrow-right-line"></i></a>
+        </div>
+        <div class="nearby-carousel" id="nearbyCarousel">
+          <!-- Se llena desde app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL DERECHO: DETALLE DEL PRODUCTO (En móvil actúa como Bottom Sheet) -->
+    <aside class="sidebar-right" id="productDetailPanel">
+      <div class="sheet-handle mobile-only"></div>
+      <div id="detailContent">
+        <!-- Se llena dinámicamente al tocar un pin o tarjeta -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ================= NAVEGACIÓN INFERIOR (MÓVIL) ================= -->
+  <nav class="mobile-bottom-nav">
+    <a href="#" class="active"><i class="ri-map-pin-fill"></i><span>Mapa</span></a>
+    <a href="#"><i class="ri-grid-line"></i><span>Productos</span></a>
+    <a href="#" class="btn-publish-nav"><i class="ri-add-circle-line"></i><span>Publicar</span></a>
+    <a href="#"><i class="ri-message-3-line"></i><span class="badge-dot">3</span><span>Mensajes</span></a>
+    <a href="#"><i class="ri-user-line"></i><span>Mi cuenta</span></a>
+  </nav>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
