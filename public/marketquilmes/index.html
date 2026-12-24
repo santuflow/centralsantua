@@ -5,14 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MarketQuilmes - Comprá cerca. Vendé fácil.</title>
 
-  <!-- Fuente Inter y Remix Icons para íconos limpios -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" rel="stylesheet">
-
-  <!-- Leaflet CSS (Mapa interactivo gratis) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -27,7 +23,6 @@
       </div>
     </div>
 
-    <!-- Navegación PC -->
     <nav class="desktop-nav">
       <a href="#" class="nav-link active"><i class="ri-map-pin-fill"></i> Mapa</a>
       <a href="#" class="nav-link"><i class="ri-shopping-bag-3-line"></i> Productos</a>
@@ -44,16 +39,16 @@
     </div>
   </header>
 
-  <!-- Barra de búsqueda móvil (igual a tu diseño de celular) -->
+  <!-- Barra de búsqueda móvil -->
   <div class="mobile-search-header">
     <div class="search-box">
       <i class="ri-search-line"></i>
       <input type="text" id="mobileSearchInput" placeholder="¿Qué estás buscando?">
     </div>
     <div class="mobile-filter-pills">
-      <button class="pill"><i class="ri-map-pin-line"></i> Quilmes <i class="ri-arrow-down-s-line"></i></button>
-      <button class="pill pill-green"><i class="ri-focus-3-line"></i> <span id="mobileRadiusText">5 km</span> <i class="ri-arrow-down-s-line"></i></button>
-      <button class="pill pill-icon" id="openMobileFilters"><i class="ri-equalizer-line"></i></button>
+      <button class="pill" id="btnLocationPill"><i class="ri-map-pin-line"></i> Quilmes <i class="ri-arrow-down-s-line"></i></button>
+      <button class="pill pill-green" id="btnRadiusPill"><i class="ri-focus-3-line"></i> <span id="mobileRadiusText">5 km</span> <i class="ri-arrow-down-s-line"></i></button>
+      <button class="pill pill-icon" id="openMobileFilters" title="Filtros"><i class="ri-equalizer-line"></i></button>
     </div>
   </div>
 
@@ -71,8 +66,8 @@
         <h3>Radio de búsqueda</h3>
         <div class="radius-group" id="radiusGroup">
           <button data-km="1">1 km</button>
-          <button data-km="3" class="active">3 km</button>
-          <button data-km="5">5 km</button>
+          <button data-km="3">3 km</button>
+          <button data-km="5" class="active">5 km</button>
           <button data-km="10">10 km</button>
           <button data-km="20">20 km</button>
         </div>
@@ -100,29 +95,33 @@
     <section class="center-area">
       <div class="map-wrapper">
         <div id="map"></div>
+
         <div class="map-floating-count">
           <span class="dot-green"></span> <span id="productCount">0</span> productos cerca tuyo
         </div>
+
+        <!-- Botones flotantes de zoom y ubicación (igual a la foto móvil) -->
+        <div class="map-custom-controls">
+          <button id="btnZoomIn" title="Acercar"><i class="ri-add-line"></i></button>
+          <button id="btnZoomOut" title="Alejar"><i class="ri-subtract-line"></i></button>
+          <button id="btnLocateMe" class="btn-locate" title="Centrar en Quilmes"><i class="ri-focus-3-line"></i></button>
+        </div>
       </div>
 
-      <!-- Carrusel inferior "Productos cerca tuyo" (PC) -->
+      <!-- Carrusel inferior (PC) -->
       <div class="nearby-section">
         <div class="nearby-header">
           <h3><i class="ri-star-fill text-yellow"></i> Productos cerca tuyo</h3>
           <a href="#" class="see-all">Ver todos <i class="ri-arrow-right-line"></i></a>
         </div>
-        <div class="nearby-carousel" id="nearbyCarousel">
-          <!-- Se llena desde app.js -->
-        </div>
+        <div class="nearby-carousel" id="nearbyCarousel"></div>
       </div>
     </section>
 
-    <!-- PANEL DERECHO: DETALLE DEL PRODUCTO (En móvil actúa como Bottom Sheet) -->
+    <!-- PANEL DERECHO (PC) / BOTTOM SHEET COMPLETO (MÓVIL) -->
     <aside class="sidebar-right" id="productDetailPanel">
       <div class="sheet-handle mobile-only"></div>
-      <div id="detailContent">
-        <!-- Se llena dinámicamente al tocar un pin o tarjeta -->
-      </div>
+      <div id="detailContent"></div>
     </aside>
 
   </main>
@@ -130,13 +129,59 @@
   <!-- ================= NAVEGACIÓN INFERIOR (MÓVIL) ================= -->
   <nav class="mobile-bottom-nav">
     <a href="#" class="active"><i class="ri-map-pin-fill"></i><span>Mapa</span></a>
-    <a href="#"><i class="ri-grid-line"></i><span>Productos</span></a>
+    <a href="#" id="navProductosMob"><i class="ri-grid-line"></i><span>Productos</span></a>
     <a href="#" class="btn-publish-nav"><i class="ri-add-circle-line"></i><span>Publicar</span></a>
     <a href="#"><i class="ri-message-3-line"></i><span class="badge-dot">3</span><span>Mensajes</span></a>
     <a href="#"><i class="ri-user-line"></i><span>Mi cuenta</span></a>
   </nav>
 
-  <!-- Leaflet JS -->
+  <!-- ================= VISTA DETALLE FULLSCREEN (MÓVIL - IGUAL A TU 2DA FOTO) ================= -->
+  <div class="mobile-fullscreen-detail" id="mobileFullDetail">
+    <div class="mfd-topbar">
+      <button id="btnCloseFullDetail"><i class="ri-arrow-left-s-line"></i> Volver</button>
+      <div class="mfd-actions">
+        <button><i class="ri-share-line"></i></button>
+        <button><i class="ri-heart-line"></i></button>
+      </div>
+    </div>
+    <div class="mfd-body" id="mobileFullDetailBody"></div>
+  </div>
+
+  <!-- ================= MODAL DE FILTROS MÓVIL ================= -->
+  <div class="mobile-filter-modal" id="mobileFilterModal">
+    <div class="mfm-sheet">
+      <div class="mfm-header">
+        <h3>Filtros</h3>
+        <button id="closeMobileFilters"><i class="ri-close-line"></i></button>
+      </div>
+
+      <div class="filter-section">
+        <h3>Radio de búsqueda</h3>
+        <div class="radius-group" id="mobileRadiusGroup">
+          <button data-km="1">1 km</button>
+          <button data-km="3">3 km</button>
+          <button data-km="5" class="active">5 km</button>
+          <button data-km="10">10 km</button>
+          <button data-km="20">20 km</button>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <h3>Categorías</h3>
+        <div class="mobile-cat-grid" id="mobileCategoryList">
+          <button data-cat="todos" class="active"><i class="ri-apps-2-line"></i> Todas</button>
+          <button data-cat="tecnologia"><i class="ri-macbook-line"></i> Tecnología</button>
+          <button data-cat="audio"><i class="ri-headphone-line"></i> Audio</button>
+          <button data-cat="deportes"><i class="ri-bike-line"></i> Deportes</button>
+          <button data-cat="indumentaria"><i class="ri-t-shirt-line"></i> Indumentaria</button>
+          <button data-cat="herramientas"><i class="ri-tools-line"></i> Herramientas</button>
+        </div>
+      </div>
+
+      <button class="btn-green-full" id="applyMobileFilters">Ver resultados</button>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
