@@ -1382,3 +1382,32 @@ img { display: block; max-width: 100%; }
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.mobile-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mobile-filter-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.pill.is-active {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+
+/* Modos del modal según qué botón tocó el usuario */
+.mobile-filter-modal[data-mode="radius"] .mfm-section-category,
+.mobile-filter-modal[data-mode="radius"] .mfm-sheet > .filter-section + .filter-section {
+  display: none;
+}
+
+.mobile-filter-modal[data-mode="category"] .mfm-section-radius,
+.mobile-filter-modal[data-mode="category"] .mfm-sheet > .filter-section:first-of-type {
+  display: none;
+}

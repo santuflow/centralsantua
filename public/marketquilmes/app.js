@@ -1125,6 +1125,50 @@
     }
   });
 
+  const btnCategoryPill = $('#btnCategoryPill');
+  const mobileCategoryText = $('#mobileCategoryText');
+
+  const CATEGORY_LABELS = {
+    todos: 'Categorías',
+    tecnologia: 'Tecnología',
+    audio: 'Audio',
+    deportes: 'Deportes',
+    indumentaria: 'Indumentaria',
+    herramientas: 'Herramientas',
+    hogar: 'Hogar',
+    vehiculos: 'Vehículos',
+    otros: 'Otros'
+  };
+
+  function updateMobileFilterLabels() {
+    if (mobileCategoryText) {
+      mobileCategoryText.textContent = CATEGORY_LABELS[activeCategory] || 'Categorías';
+    }
+    btnCategoryPill?.classList.toggle('is-active', activeCategory !== 'todos');
+  }
+
+  function openFilterModalMode(mode = 'all') {
+    if (!elements.mobileFilterModal) return;
+    elements.mobileFilterModal.dataset.mode = mode;
+
+    const titleEl = elements.mobileFilterModal.querySelector('.mfm-header h3');
+    if (titleEl) {
+      titleEl.textContent =
+        mode === 'radius' ? 'Distancia (km)' :
+        mode === 'category' ? 'Categorías' :
+        'Filtros';
+    }
+
+    openFilterModal();
+  }
+
+  btnCategoryPill?.addEventListener('click', () => openFilterModalMode('category'));
+  elements.btnRadiusPill?.removeEventListener('click', openFilterModal);
+  elements.btnRadiusPill?.addEventListener('click', () => openFilterModalMode('radius'));
+  elements.openMobileFilters?.addEventListener('click', () => openFilterModalMode('all'));
+
+
+
   // ==========================================================
   // 13. CATEGORÍAS
   // ==========================================================
