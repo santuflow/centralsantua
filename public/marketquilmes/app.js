@@ -171,10 +171,107 @@
   // 3. INICIALIZAR MAPA
   // ==========================================================
 
-  function getTileUrl() {
-    return isMobile()
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  const TILE_PROVIDERS = {
+    mobileBase: 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
+    mobileLabels: 'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',
+    desktopBase: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png',
+    desktopLabels: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
+    osmFallback: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+  };
+
+  let labelsLayer = null;
+  let tileFallbackActive = false;
+
+  function getTileConfig() {
+    const mobile = isMobile();
+    return {
+      baseUrl: mobile ? TILE_PROVIDERS.mobileBase : TILE_PROVIDERS.desktopBase,
+      labelsUrl: mobile ? TILE_PROVIDERS.mobileLabels : TILE_PROVIDERS.desktopLabels,
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      useLabelsOverlay: true
+    };
+  }
+
+  function createTileLayer(url, options = {}) {
+    return L.tileLayer(url, {
+      attribution: options.attribution || '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+      minZoom: 3,
+      subdomains: options.subdomains || 'abcd',
+      pane: options.pane || 'tilePane',
+      crossOrigin: true,
+      updateWhenIdle: true,
+      keepBuffer: 2
+    });
+  }
+
+  function applyMapTiles(forceOsmFallback = false) {
+    if (!map) return;
+
+    const cfg = getTileConfig();
+    const targetBaseUrl = forceOsmFallback ? TILE_PROVIDERS.osmFallback : cfg.baseUrl;
+
+    if (!map.getPane('labelsPane')) {
+      const labelsPane = map.createPane('labelsPane');
+      labelsPane.style.zIndex = 450;
+      labelsPane.style.pointerEvents = 'none';
+    }
+
+    if (tileLayer && tileLayer._url !== targetBaseUrl) {
+      map.removeLayer(tileLayer);
+      tileLayer = null;
+    }
+
+    if (!tileLayer) {
+      let errorCount = 0;
+
+      tileLayer = createTileLayer(targetBaseUrl, {
+        attribution: forceOsmFallback ? '&copy; OpenStreetMap contributors' : cfg.attribution,
+        subdomains: forceOsmFallback ? 'abc' : 'abcd',
+        pane: 'tilePane'
+      });
+
+      tileLayer.on('tileerror', () => {
+        errorCount += 1;
+        if (!forceOsmFallback && !tileFallbackActive && errorCount >= 3) {
+          tileFallbackActive = true;
+          console.warn('MarketQuilmes: fallback automático a OpenStreetMap por error de tiles.');
+          if (labelsLayer && map.hasLayer(labelsLayer)) {
+            map.removeLayer(labelsLayer);
+            labelsLayer = null;
+          }
+          applyMapTiles(true);
+        }
+      });
+
+      tileLayer.addTo(map);
+    }
+
+    const shouldShowLabels = !forceOsmFallback && cfg.useLabelsOverlay;
+
+    if (shouldShowLabels) {
+      if (labelsLayer && labelsLayer._url !== cfg.labelsUrl) {
+        map.removeLayer(labelsLayer);
+        labelsLayer = null;
+      }
+
+      if (!labelsLayer) {
+        labelsLayer = createTileLayer(cfg.labelsUrl, {
+          attribution: '',
+          subdomains: 'abcd',
+          pane: 'labelsPane'
+        });
+        labelsLayer.on('tileerror', () => {
+          if (labelsLayer && map.hasLayer(labelsLayer)) {
+            map.removeLayer(labelsLayer);
+          }
+        });
+        labelsLayer.addTo(map);
+      }
+    } else if (labelsLayer) {
+      map.removeLayer(labelsLayer);
+      labelsLayer = null;
+    }
   }
 
   function initializeMap() {
@@ -192,15 +289,12 @@
       zoomControl: false,
       preferCanvas: true,
       scrollWheelZoom: true,
-      zoomAnimation: true
+      zoomAnimation: true,
+      fadeAnimation: true
     }).setView(QUILMES_CENTER, 14);
 
-    tileLayer = L.tileLayer(getTileUrl(), {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 19,
-      minZoom: 3,
-      subdomains: 'abcd'
-    }).addTo(map);
+    tileFallbackActive = false;
+    applyMapTiles(false);
 
     markersLayer = L.layerGroup().addTo(map);
 
@@ -241,19 +335,7 @@
     resizeTimeout = setTimeout(() => {
       if (!map) return;
 
-      const newUrl = getTileUrl();
-
-      if (tileLayer && tileLayer._url !== newUrl) {
-        map.removeLayer(tileLayer);
-
-        tileLayer = L.tileLayer(newUrl, {
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-          maxZoom: 19,
-          minZoom: 3,
-          subdomains: 'abcd'
-        }).addTo(map);
-      }
-
+      applyMapTiles(tileFallbackActive);
       map.invalidateSize();
       refreshSelectedProductDetail();
     }, 200);
@@ -264,17 +346,25 @@
   // ==========================================================
 
   function updateUserLocation(lat, lng, zoom = 14) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
     userLocation = [lat, lng];
 
-    userCircle.setLatLng(userLocation);
-    userCircle.setRadius(selectedRadius * 1000);
+    if (userCircle) {
+      userCircle.setLatLng(userLocation);
+      userCircle.setRadius(selectedRadius * 1000);
+    }
 
-    userMarker.setLatLng(userLocation);
+    if (userMarker) {
+      userMarker.setLatLng(userLocation);
+    }
 
-    map.flyTo(userLocation, zoom, {
-      animate: true,
-      duration: 0.8
-    });
+    if (map) {
+      map.flyTo(userLocation, zoom, {
+        animate: true,
+        duration: 0.8
+      });
+    }
 
     renderProducts();
   }
@@ -287,23 +377,25 @@
 
     if (elements.btnLocateMe) {
       elements.btnLocateMe.classList.add('loading');
+      elements.btnLocateMe.disabled = true;
     }
+
+    const finishLoading = () => {
+      if (elements.btnLocateMe) {
+        elements.btnLocateMe.classList.remove('loading');
+        elements.btnLocateMe.disabled = false;
+      }
+    };
 
     navigator.geolocation.getCurrentPosition(
       position => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-
+        const lat = Number(position.coords.latitude);
+        const lng = Number(position.coords.longitude);
         updateUserLocation(lat, lng, 15);
-
-        if (elements.btnLocateMe) {
-          elements.btnLocateMe.classList.remove('loading');
-        }
+        finishLoading();
       },
       error => {
-        if (elements.btnLocateMe) {
-          elements.btnLocateMe.classList.remove('loading');
-        }
+        finishLoading();
 
         const messages = {
           1: 'Necesitás permitir el acceso a tu ubicación.',
