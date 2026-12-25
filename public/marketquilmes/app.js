@@ -1172,31 +1172,195 @@
   // 18. INICIALIZACIÓN FINAL
   // ==========================================================
 
-  function initializeApp() {
-    if (typeof PRODUCTOS_DEMO === 'undefined') {
-      console.error(
-        'MarketQuilmes: no se encontró PRODUCTOS_DEMO. Revisá que data.js se cargue antes que app.js.'
-      );
-      return;
-    }
+  
+  // ==========================================================
+  // 18. INICIALIZACIÓN FINAL
+  // ==========================================================
 
-    initializeMap();
+  function hideLoadingScreen() {
+    const selectors = [
+      '#appLoading',
+      '.app-loading',
+      '#appLoader',
+      '#loadingScreen',
+      '#loader',
+      '.app-loader',
+      '.loading-screen',
+      '.loader-screen',
+      '.preloader',
+      '#splashScreen',
+      '.splash-screen'
+    ];
 
-    if (!map) return;
+    selectors.forEach(selector => {
+      document.querySelectorAll(selector).forEach(element => {
+        element.classList.add('hidden');
+        element.style.setProperty('display', 'none', 'important');
+        element.style.setProperty('visibility', 'hidden', 'important');
+        element.style.setProperty('pointer-events', 'none', 'important');
+      });
+    });
 
-    updateCategoryButtons();
-    updateRadiusButtons();
+    // Buscar también el mensaje exacto de carga.
+    document.querySelectorAll('body *').forEach(element => {
+      if (
+        element.children.length === 0 &&
+        element.textContent.trim() === 'Preparando tu mercado local...'
+      ) {
+        let parent = element;
 
-    renderProducts();
+        // Subir hasta encontrar el contenedor de la pantalla de carga.
+        for (let i = 0; i < 6 && parent && parent !== document.body; i++) {
+          if (
+            /load|splash|preloader/i.test(
+              (parent.id || '') + ' ' + (parent.className || '')
+            )
+          ) {
+            parent.classList.add('hidden');
+            parent.style.setProperty('display', 'none', 'important');
+            parent.style.setProperty('visibility', 'hidden', 'important');
+            parent.style.setProperty('pointer-events', 'none', 'important');
+            break;
+          }
 
-    // Corregir dimensiones del mapa después de cargar la interfaz.
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 500);
-
-    console.log('MarketQuilmes iniciado correctamente.');
+          parent = parent.parentElement;
+        }
+      }
+    });
   }
 
-  initializeApp();
+  function showInitializationError(error) {
+    console.error('ERROR AL INICIAR MARKETQUILMES:', error);
+
+    let errorBox = document.getElementById('marketQuilmesError');
+
+    if (!errorBox) {
+      errorBox = document.createElement('div');
+      errorBox.id = 'marketQuilmesError';
+
+      errorBox.style.cssText = `
+        position:fixed;
+        z-index:9999999;
+        left:15px;
+        right:15px;
+        bottom:15px;
+        padding:18px;
+        background:#251719;
+        color:#ffffff;
+        border:1px solid #ef4444;
+        border-radius:12px;
+        font-family:Arial,sans-serif;
+        font-size:13px;
+        line-height:1.5;
+        box-shadow:0 10px 40px rgba(0,0,0,.5);
+      `;
+
+      document.body.appendChild(errorBox);
+    }
+
+    const message = String(error?.message || error || 'Error desconocido');
+
+    errorBox.innerHTML = `
+      <strong style="color:#ff7777;font-size:15px">
+        No se pudo iniciar MarketQuilmes
+      </strong>
+
+      <p style="margin:10px 0">
+        ${escapeHTML(message)}
+      </p>
+
+      <small>
+        Abrí F12 → Console para ver el error completo.
+      </small>
+    `;
+
+    hideLoadingScreen();
+  }
+
+  // Red de seguridad: si algo frena el inicio, no dejar la pantalla negra clavada.
+  const safetyLoaderTimeout = setTimeout(() => {
+    const loader = document.getElementById('appLoading');
+    if (loader && getComputedStyle(loader).display !== 'none') {
+      console.warn('MarketQuilmes: forzando cierre de pantalla de carga por timeout.');
+      hideLoadingScreen();
+    }
+  }, 4000);
+
+  function initializeApp() {
+    try {
+      console.log('Iniciando MarketQuilmes...');
+
+      // Verificar datos.
+      if (
+        typeof PRODUCTOS_DEMO === 'undefined' ||
+        !Array.isArray(PRODUCTOS_DEMO)
+      ) {
+        throw new Error(
+          'No se encontró PRODUCTOS_DEMO. Verificá que data.js esté cargado antes de app.js.'
+        );
+      }
+
+      // Verificar mapa.
+      if (!document.getElementById('map')) {
+        throw new Error(
+          'No existe el elemento #map en index.html.'
+        );
+      }
+
+      if (typeof L === 'undefined') {
+        throw new Error(
+          'Leaflet no está cargado. Revisá los enlaces de Leaflet en index.html.'
+        );
+      }
+
+      // Crear mapa.
+      initializeMap();
+
+      if (!map || !markersLayer) {
+        throw new Error('No se pudo crear el mapa de Leaflet.');
+      }
+
+      // Actualizar controles.
+      updateCategoryButtons();
+      updateRadiusButtons();
+
+      // Mostrar productos.
+      renderProducts();
+
+      // Ajustar mapa y quitar pantalla de carga.
+      setTimeout(() => {
+        try {
+          if (map) {
+            map.invalidateSize(true);
+          }
+
+          clearTimeout(safetyLoaderTimeout);
+          hideLoadingScreen();
+
+          console.log('MarketQuilmes iniciado correctamente.');
+        } catch (error) {
+          console.error('Error al finalizar la carga:', error);
+          clearTimeout(safetyLoaderTimeout);
+          hideLoadingScreen();
+        }
+      }, 500);
+
+    } catch (error) {
+      clearTimeout(safetyLoaderTimeout);
+      showInitializationError(error);
+    }
+  }
+
+  // ==========================================================
+  // 19. EJECUTAR LA APLICACIÓN
+  // ==========================================================
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeApp, {
+      once: true
+    });
+  } else {
+    initializeApp();
+  }
 
 })();
