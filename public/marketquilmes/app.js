@@ -1,297 +1,1202 @@
-// Inicializar mapa centrado en Quilmes
-const QUILMES_CENTER = [-34.7242, -58.2608];
-const map = L.map('map', { zoomControl: false }).setView(QUILMES_CENTER, 14);
 
-// Mapa oscuro en celular y claro/voyager en PC (como en tus 2 imágenes)
-const tileUrl = window.innerWidth <= 960
-  ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-  : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+/* ============================================================
+   MARKETQUILMES | APP.JS
+   Aplicación principal - Mapa, productos, filtros y detalles
+   Compatible con index.html + style.css + data.js
+   ============================================================ */
 
-L.tileLayer(tileUrl, {
-  attribution: '&copy; OpenStreetMap &copy; CARTO',
-  maxZoom: 19
-}).addTo(map);
+(() => {
+  'use strict';
 
-// Círculo azul de tu ubicación
-const userCircle = L.circle(QUILMES_CENTER, {
-  color: '#2979FF',
-  fillColor: '#2979FF',
-  fillOpacity: 0.18,
-  radius: 400
-}).addTo(map);
+  // ==========================================================
+  // 1. CONFIGURACIÓN GENERAL
+  // ==========================================================
 
-// Punto azul central
-L.circleMarker(QUILMES_CENTER, {
-  radius: 8,
-  fillColor: '#2979FF',
-  color: '#FFFFFF',
-  weight: 3,
-  fillOpacity: 1
-}).addTo(map);
+  const QUILMES_CENTER = [-34.7242, -58.2608];
+  const MOBILE_BREAKPOINT = 960;
+  const DEFAULT_RADIUS = 5;
 
-let markersLayer = L.layerGroup().addTo(map);
-let activeCategory = 'todos';
-let searchTerm = '';
+  let userLocation = [...QUILMES_CENTER];
+  let selectedRadius = DEFAULT_RADIUS;
+  let activeCategory = 'todos';
+  let searchTerm = '';
+  let selectedProduct = null;
 
-function formatPrice(num) {
-  return '$' + num.toLocaleString('es-AR');
-}
+  let map;
+  let markersLayer;
+  let userCircle;
+  let userMarker;
+  let tileLayer;
 
-// Abrir detalle pantalla completa en celular (idéntico a tu 2da foto)
-function openMobileFullDetail(prod) {
-  const modal = document.getElementById('mobileFullDetail');
-  const body = document.getElementById('mobileFullDetailBody');
-  const desc = prod.descripcion || `${prod.titulo} en excelente estado. Se entrega en ${prod.puntoEntrega}. Consultá sin compromiso.`;
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
 
-  body.innerHTML = `
-    <div class="mfd-hero">
-      <img src="${prod.imagen}" alt="${prod.titulo}">
-      <span class="status-badge"><i class="ri-checkbox-circle-fill"></i> Disponible</span>
-      <span class="mfd-counter">1 / 4</span>
-    </div>
-    <div class="mfd-content">
-      <h2 class="detail-title" style="margin-top:0">${prod.titulo}</h2>
-      <div class="detail-price" style="margin:0">${formatPrice(prod.precio)}</div>
-      <div style="font-size:13px; color:#CBD5E1;">
-        <i class="ri-star-fill text-yellow"></i> ${prod.rating} (${prod.ventas} ventas)
+  const elements = {
+    map: $('#map'),
+    productCount: $('#productCount'),
+    carousel: $('#nearbyCarousel'),
+    detailContent: $('#detailContent'),
+
+    searchInput: $('#searchInput'),
+    mobileSearchInput: $('#mobileSearchInput'),
+
+    radiusText: $('#mobileRadiusText'),
+
+    mobileFullDetail: $('#mobileFullDetail'),
+    mobileFullDetailBody: $('#mobileFullDetailBody'),
+
+    mobileFilterModal: $('#mobileFilterModal'),
+
+    btnZoomIn: $('#btnZoomIn'),
+    btnZoomOut: $('#btnZoomOut'),
+    btnLocateMe: $('#btnLocateMe'),
+
+    btnCloseFullDetail: $('#btnCloseFullDetail'),
+
+    openMobileFilters: $('#openMobileFilters'),
+    btnRadiusPill: $('#btnRadiusPill'),
+    closeMobileFilters: $('#closeMobileFilters'),
+    applyMobileFilters: $('#applyMobileFilters'),
+
+    btnResetFilters: $('#btnResetFilters')
+  };
+
+  // ==========================================================
+  // 2. FUNCIONES GENERALES
+  // ==========================================================
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    })[char]);
+  }
+
+  function formatPrice(value) {
+    return '$' + Number(value || 0).toLocaleString('es-AR');
+  }
+
+  function isMobile() {
+    return window.innerWidth <= MOBILE_BREAKPOINT;
+  }
+
+  function getProductDescription(prod) {
+    return prod.descripcion ||
+      `${prod.titulo} en excelente estado. Se entrega en ${prod.puntoEntrega}. Consultá sin compromiso.`;
+  }
+
+  function getProductStatus(prod) {
+    return prod.estado || 'Disponible';
+  }
+
+  function getProductCondition(prod) {
+    return prod.condicion || 'Sin especificar';
+  }
+
+  function getProductStock(prod) {
+    return Number.isFinite(Number(prod.stock))
+      ? Number(prod.stock)
+      : null;
+  }
+
+  function getImageFallback() {
+    return 'https://placehold.co/700x500/17232f/ffffff?text=MarketQuilmes';
+  }
+
+  function normalizeImageErrors(container) {
+    container.querySelectorAll('img').forEach(img => {
+      img.addEventListener('error', () => {
+        img.src = getImageFallback();
+      }, { once: true });
+    });
+  }
+
+  function setImage(img, url) {
+    if (!img) return;
+
+    img.src = url || getImageFallback();
+
+    img.addEventListener('error', () => {
+      img.src = getImageFallback();
+    }, { once: true });
+  }
+
+  function haversineDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const rad = value => value * Math.PI / 180;
+
+    const dLat = rad(lat2 - lat1);
+    const dLon = rad(lon2 - lon1);
+
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(rad(lat1)) *
+      Math.cos(rad(lat2)) *
+      Math.sin(dLon / 2) ** 2;
+
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function calculateDistance(prod) {
+    return haversineDistance(
+      userLocation[0],
+      userLocation[1],
+      Number(prod.lat),
+      Number(prod.lng)
+    );
+  }
+
+  function formatDistance(distance) {
+    if (distance < 1) {
+      return `${Math.round(distance * 1000)} m`;
+    }
+
+    return `${distance.toFixed(1).replace('.', ',')} km`;
+  }
+
+  function getDistanceLabel(prod) {
+    return formatDistance(calculateDistance(prod));
+  }
+
+  function updateRadiusText() {
+    if (elements.radiusText) {
+      elements.radiusText.textContent = `${selectedRadius} km`;
+    }
+  }
+
+  // ==========================================================
+  // 3. INICIALIZAR MAPA
+  // ==========================================================
+
+  function getTileUrl() {
+    return isMobile()
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  }
+
+  function initializeMap() {
+    if (!elements.map) {
+      console.error('MarketQuilmes: no se encontró el contenedor #map.');
+      return;
+    }
+
+    if (typeof L === 'undefined') {
+      console.error('MarketQuilmes: Leaflet no está cargado.');
+      return;
+    }
+
+    map = L.map('map', {
+      zoomControl: false,
+      preferCanvas: true,
+      scrollWheelZoom: true,
+      zoomAnimation: true
+    }).setView(QUILMES_CENTER, 14);
+
+    tileLayer = L.tileLayer(getTileUrl(), {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 19,
+      minZoom: 3,
+      subdomains: 'abcd'
+    }).addTo(map);
+
+    markersLayer = L.layerGroup().addTo(map);
+
+    // Círculo de ubicación y radio seleccionado.
+    userCircle = L.circle(userLocation, {
+      color: '#2979FF',
+      fillColor: '#2979FF',
+      fillOpacity: 0.10,
+      weight: 1.5,
+      radius: selectedRadius * 1000
+    }).addTo(map);
+
+    // Marcador central de ubicación.
+    userMarker = L.circleMarker(userLocation, {
+      radius: 8,
+      fillColor: '#2979FF',
+      color: '#FFFFFF',
+      weight: 3,
+      fillOpacity: 1
+    }).addTo(map);
+
+    userMarker.bindTooltip('Tu ubicación', {
+      direction: 'top',
+      offset: [0, -10]
+    });
+
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 300);
+  }
+
+  // Cambiar estilo del mapa cuando se cambia entre PC y celular.
+  let resizeTimeout;
+
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+
+    resizeTimeout = setTimeout(() => {
+      if (!map) return;
+
+      const newUrl = getTileUrl();
+
+      if (tileLayer && tileLayer._url !== newUrl) {
+        map.removeLayer(tileLayer);
+
+        tileLayer = L.tileLayer(newUrl, {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19,
+          minZoom: 3,
+          subdomains: 'abcd'
+        }).addTo(map);
+      }
+
+      map.invalidateSize();
+      refreshSelectedProductDetail();
+    }, 200);
+  });
+
+  // ==========================================================
+  // 4. UBICACIÓN DEL USUARIO
+  // ==========================================================
+
+  function updateUserLocation(lat, lng, zoom = 14) {
+    userLocation = [lat, lng];
+
+    userCircle.setLatLng(userLocation);
+    userCircle.setRadius(selectedRadius * 1000);
+
+    userMarker.setLatLng(userLocation);
+
+    map.flyTo(userLocation, zoom, {
+      animate: true,
+      duration: 0.8
+    });
+
+    renderProducts();
+  }
+
+  function locateUser() {
+    if (!navigator.geolocation) {
+      alert('Tu navegador no permite obtener la ubicación.');
+      return;
+    }
+
+    if (elements.btnLocateMe) {
+      elements.btnLocateMe.classList.add('loading');
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+
+        updateUserLocation(lat, lng, 15);
+
+        if (elements.btnLocateMe) {
+          elements.btnLocateMe.classList.remove('loading');
+        }
+      },
+      error => {
+        if (elements.btnLocateMe) {
+          elements.btnLocateMe.classList.remove('loading');
+        }
+
+        const messages = {
+          1: 'Necesitás permitir el acceso a tu ubicación.',
+          2: 'No pudimos determinar tu ubicación.',
+          3: 'Se agotó el tiempo para obtener tu ubicación.'
+        };
+
+        alert(messages[error.code] || 'No se pudo obtener tu ubicación.');
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000
+      }
+    );
+  }
+
+  // ==========================================================
+  // 5. DETALLES DE PRODUCTOS
+  // ==========================================================
+
+  function openMobileFullDetail(prod) {
+    if (!elements.mobileFullDetail || !elements.mobileFullDetailBody) {
+      return;
+    }
+
+    selectedProduct = prod;
+
+    const stock = getProductStock(prod);
+    const distance = getDistanceLabel(prod);
+
+    elements.mobileFullDetailBody.innerHTML = `
+      <div class="mfd-hero">
+        <img src="${escapeHTML(prod.imagen)}" alt="${escapeHTML(prod.titulo)}">
+
+        <span class="status-badge">
+          <i class="ri-checkbox-circle-fill"></i>
+          ${escapeHTML(getProductStatus(prod))}
+        </span>
+
+        <span class="mfd-counter">1 / 1</span>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:13px; color:#9AA9B4; padding:8px 0; border-bottom:1px solid #22303C;">
-        <span><i class="ri-map-pin-line"></i> ${prod.puntoEntrega}</span>
-        <span>a ${prod.distancia}</span>
-      </div>
-      <div class="seller-box" style="margin:6px 0;">
-        <img src="${prod.avatar}" alt="${prod.vendedor}">
-        <div>
-          <div class="seller-name">${prod.vendedor}</div>
-          <div class="seller-stats">Miembro desde 2023</div>
+
+      <div class="mfd-content">
+
+        <h2 class="detail-title" style="margin-top:0">
+          ${escapeHTML(prod.titulo)}
+        </h2>
+
+        <div class="detail-price" style="margin:0">
+          ${formatPrice(prod.precio)}
         </div>
-        <i class="ri-arrow-right-s-line" style="margin-left:auto; font-size:20px; color:#9AA9B4;"></i>
-      </div>
-      <p class="mfd-desc">${desc}</p>
-      <div class="safe-buy-box" style="margin-top:6px;">
-        <h4><i class="ri-shield-check-fill"></i> Compra segura</h4>
-        <p style="color:#9AA9B4; line-height:1.4;">Pagás en la web y liberás el pago solo al confirmar la entrega.</p>
-      </div>
-    </div>
-    <div class="mfd-sticky-cta">
-      <button class="btn-green-full" onclick="alert('Próximamente: Pago con MercadoPago')">
-        <i class="ri-shopping-cart-2-line"></i> Reservar y pagar ${formatPrice(prod.precio)}
-      </button>
-    </div>
-  `;
-  modal.classList.add('open');
-}
 
-// Mostrar producto en panel lateral (PC) o Bottom Sheet completo (Móvil)
-function showProductDetail(prod) {
-  const container = document.getElementById('detailContent');
-  const isMobile = window.innerWidth <= 960;
+        <div class="detail-meta">
+          <span>
+            <i class="ri-star-fill text-yellow"></i>
+            ${escapeHTML(prod.rating)} (${escapeHTML(prod.ventas)} ventas)
+          </span>
 
-  if (isMobile) {
-    container.innerHTML = `
-      <div class="mob-sheet-card">
-        <div class="mob-sheet-top" id="openFullDetailTrigger">
-          <img class="mob-sheet-img" src="${prod.imagen}" alt="${prod.titulo}">
-          <div class="mob-sheet-info">
-            <div class="mob-sheet-title-row">
-              <h3>${prod.titulo}</h3>
-              <span class="status-badge"><i class="ri-checkbox-circle-fill"></i> Disponible</span>
+          <span>
+            <i class="ri-map-pin-line"></i>
+            ${escapeHTML(distance)}
+          </span>
+        </div>
+
+        <div class="detail-meta">
+          <span>
+            <i class="ri-checkbox-circle-line"></i>
+            ${escapeHTML(getProductCondition(prod))}
+          </span>
+
+          <span>
+            <i class="ri-box-3-line"></i>
+            ${stock === null ? 'Consultar stock' : `${stock} disponibles`}
+          </span>
+        </div>
+
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          gap:12px;
+          font-size:13px;
+          color:#9AA9B4;
+          padding:12px 0;
+          border-bottom:1px solid rgba(148,163,184,.15);
+        ">
+          <span>
+            <i class="ri-map-pin-line"></i>
+            ${escapeHTML(prod.puntoEntrega)}
+          </span>
+
+          <span>
+            ${prod.entregaZona ? 'Entrega en zona' : 'Punto de encuentro'}
+          </span>
+        </div>
+
+        <div class="seller-box" style="margin:12px 0">
+          <img src="${escapeHTML(prod.avatar)}" alt="${escapeHTML(prod.vendedor)}">
+
+          <div>
+            <div class="seller-name">
+              ${escapeHTML(prod.vendedor)}
             </div>
-            <div class="mob-sheet-price">${formatPrice(prod.precio)}</div>
-            <div class="mob-sheet-loc"><i class="ri-map-pin-line"></i> ${prod.puntoEntrega} · ${prod.distancia}</div>
-            <div class="mob-sheet-seller">
-              <img src="${prod.avatar}" alt="${prod.vendedor}">
-              <strong>${prod.vendedor}</strong>
-              <span style="color:#9AA9B4"><i class="ri-star-fill text-yellow"></i> ${prod.rating} (${prod.ventas} ventas)</span>
+
+            <div class="seller-stats">
+              <i class="ri-star-fill text-yellow"></i>
+              ${escapeHTML(prod.rating)} · ${escapeHTML(prod.ventas)} ventas
             </div>
           </div>
+
+          <i class="ri-arrow-right-s-line"
+             style="margin-left:auto;font-size:20px;color:#9AA9B4">
+          </i>
         </div>
-        <div class="mob-sheet-btns">
-          <button class="btn-outline" onclick="alert('Próximamente: Chat con ${prod.vendedor}')">
-            <i class="ri-message-3-line"></i> Enviar mensaje
-          </button>
-          <button class="btn-green-solid" id="btnMobReserve">
-            <i class="ri-shopping-cart-2-line"></i> Reservar
-          </button>
+
+        <h3 style="font-size:15px;margin:18px 0 8px">
+          Descripción del producto
+        </h3>
+
+        <p class="mfd-desc">
+          ${escapeHTML(getProductDescription(prod))}
+        </p>
+
+        <div class="safe-buy-box" style="margin-top:14px">
+          <h4>
+            <i class="ri-shield-check-fill"></i>
+            Compra segura
+          </h4>
+
+          <p style="color:#9AA9B4;line-height:1.5">
+            Coordiná la entrega en un punto seguro. Antes de pagar,
+            verificá el producto y las condiciones de la operación.
+          </p>
         </div>
+
+      </div>
+
+      <div class="mfd-sticky-cta">
+        <button class="btn-green-full" id="btnFullReserve">
+          <i class="ri-shopping-cart-2-line"></i>
+          Consultar producto · ${formatPrice(prod.precio)}
+        </button>
       </div>
     `;
-    document.getElementById('openFullDetailTrigger').addEventListener('click', () => openMobileFullDetail(prod));
-    document.getElementById('btnMobReserve').addEventListener('click', () => openMobileFullDetail(prod));
-  } else {
-    container.innerHTML = `
-      <div class="detail-img-wrap">
-        <img src="${prod.imagen}" alt="${prod.titulo}">
-        <span class="status-badge"><i class="ri-checkbox-circle-fill"></i> Disponible</span>
-      </div>
-      <h2 class="detail-title">${prod.titulo}</h2>
-      <div class="detail-price">${formatPrice(prod.precio)}</div>
-      <div class="detail-meta">
-        <span><i class="ri-map-pin-line"></i> ${prod.puntoEntrega} (a ${prod.distancia})</span>
-        <span><i class="ri-truck-line"></i> ${prod.entregaZona ? 'Se entrega en la zona' : 'Retiro en punto de encuentro'}</span>
-      </div>
-      <div class="seller-box">
-        <img src="${prod.avatar}" alt="${prod.vendedor}">
-        <div>
-          <div class="seller-name">${prod.vendedor}</div>
-          <div class="seller-stats"><i class="ri-star-fill text-yellow"></i> ${prod.rating} (${prod.ventas} ventas)</div>
+
+    normalizeImageErrors(elements.mobileFullDetailBody);
+
+    $('#btnFullReserve')?.addEventListener('click', () => {
+      alert('Próximamente: sistema de reservas y pagos de MarketQuilmes.');
+    });
+
+    elements.mobileFullDetail.classList.add('open');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeMobileFullDetail() {
+    elements.mobileFullDetail?.classList.remove('open');
+
+    if (!elements.mobileFilterModal?.classList.contains('open')) {
+      document.body.classList.remove('modal-open');
+    }
+  }
+
+  function showProductDetail(prod) {
+    if (!elements.detailContent || !prod) return;
+
+    selectedProduct = prod;
+
+    const distance = getDistanceLabel(prod);
+    const stock = getProductStock(prod);
+
+    if (isMobile()) {
+      elements.detailContent.innerHTML = `
+        <div class="mob-sheet-card">
+
+          <div class="mob-sheet-top" id="openFullDetailTrigger">
+
+            <img class="mob-sheet-img"
+                 src="${escapeHTML(prod.imagen)}"
+                 alt="${escapeHTML(prod.titulo)}">
+
+            <div class="mob-sheet-info">
+
+              <div class="mob-sheet-title-row">
+                <h3>${escapeHTML(prod.titulo)}</h3>
+
+                <span class="status-badge">
+                  <i class="ri-checkbox-circle-fill"></i>
+                  ${escapeHTML(getProductStatus(prod))}
+                </span>
+              </div>
+
+              <div class="mob-sheet-price">
+                ${formatPrice(prod.precio)}
+              </div>
+
+              <div class="mob-sheet-loc">
+                <i class="ri-map-pin-line"></i>
+                ${escapeHTML(prod.puntoEntrega)} · ${escapeHTML(distance)}
+              </div>
+
+              <div class="mob-sheet-seller">
+
+                <img src="${escapeHTML(prod.avatar)}"
+                     alt="${escapeHTML(prod.vendedor)}">
+
+                <strong>${escapeHTML(prod.vendedor)}</strong>
+
+                <span style="color:#9AA9B4">
+                  <i class="ri-star-fill text-yellow"></i>
+                  ${escapeHTML(prod.rating)}
+                </span>
+
+              </div>
+
+            </div>
+          </div>
+
+          <div class="mob-sheet-btns">
+
+            <button class="btn-outline" id="btnMobMessage">
+              <i class="ri-message-3-line"></i>
+              Consultar
+            </button>
+
+            <button class="btn-green-solid" id="btnMobReserve">
+              <i class="ri-shopping-cart-2-line"></i>
+              Ver producto
+            </button>
+
+          </div>
+
         </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn-green-solid" onclick="alert('Próximamente: Reserva con MercadoPago')"><i class="ri-shopping-cart-2-line"></i> Reservar y pagar</button>
-        <button class="btn-outline" onclick="alert('Próximamente: Chat directo con ${prod.vendedor}')"><i class="ri-message-3-line"></i> Enviar mensaje</button>
-      </div>
-      <div class="safe-buy-box">
-        <h4><i class="ri-shield-check-fill"></i> Compra segura</h4>
-        <ul>
-          <li>✓ Pagás en la web y liberás con código</li>
-          <li>✓ Encontrate en un punto seguro</li>
-          <li>✓ Calificá al vendedor</li>
-        </ul>
+      `;
+
+      normalizeImageErrors(elements.detailContent);
+
+      $('#openFullDetailTrigger')?.addEventListener('click', () => {
+        openMobileFullDetail(prod);
+      });
+
+      $('#btnMobReserve')?.addEventListener('click', () => {
+        openMobileFullDetail(prod);
+      });
+
+      $('#btnMobMessage')?.addEventListener('click', () => {
+        alert('Próximamente: mensajería de MarketQuilmes.');
+      });
+
+    } else {
+
+      elements.detailContent.innerHTML = `
+        <div class="detail-img-wrap">
+
+          <img src="${escapeHTML(prod.imagen)}"
+               alt="${escapeHTML(prod.titulo)}">
+
+          <span class="status-badge">
+            <i class="ri-checkbox-circle-fill"></i>
+            ${escapeHTML(getProductStatus(prod))}
+          </span>
+
+        </div>
+
+        <h2 class="detail-title">
+          ${escapeHTML(prod.titulo)}
+        </h2>
+
+        <div class="detail-price">
+          ${formatPrice(prod.precio)}
+        </div>
+
+        <div class="detail-meta">
+
+          <span>
+            <i class="ri-map-pin-line"></i>
+            ${escapeHTML(prod.puntoEntrega)}
+          </span>
+
+          <span>
+            <i class="ri-route-line"></i>
+            A ${escapeHTML(distance)}
+          </span>
+
+          <span>
+            <i class="ri-truck-line"></i>
+            ${prod.entregaZona ? 'Entrega en la zona' : 'Retiro en punto de encuentro'}
+          </span>
+
+          <span>
+            <i class="ri-checkbox-circle-line"></i>
+            ${escapeHTML(getProductCondition(prod))}
+          </span>
+
+          <span>
+            <i class="ri-box-3-line"></i>
+            ${stock === null ? 'Consultar stock' : `${stock} disponibles`}
+          </span>
+
+        </div>
+
+        <div class="seller-box">
+
+          <img src="${escapeHTML(prod.avatar)}"
+               alt="${escapeHTML(prod.vendedor)}">
+
+          <div>
+            <div class="seller-name">
+              ${escapeHTML(prod.vendedor)}
+            </div>
+
+            <div class="seller-stats">
+              <i class="ri-star-fill text-yellow"></i>
+              ${escapeHTML(prod.rating)}
+              · ${escapeHTML(prod.ventas)} ventas
+            </div>
+          </div>
+
+        </div>
+
+        <div style="margin:18px 0">
+          <h3 style="font-size:15px;margin-bottom:8px">
+            Descripción
+          </h3>
+
+          <p style="
+            font-size:13px;
+            line-height:1.6;
+            color:#9AA9B4;
+          ">
+            ${escapeHTML(getProductDescription(prod))}
+          </p>
+        </div>
+
+        <div class="btn-group">
+
+          <button class="btn-green-solid" id="btnDesktopReserve">
+            <i class="ri-shopping-cart-2-line"></i>
+            Consultar producto
+          </button>
+
+          <button class="btn-outline" id="btnDesktopMessage">
+            <i class="ri-message-3-line"></i>
+            Enviar mensaje
+          </button>
+
+        </div>
+
+        <div class="safe-buy-box">
+
+          <h4>
+            <i class="ri-shield-check-fill"></i>
+            Compra segura
+          </h4>
+
+          <ul>
+            <li>✓ Coordiná en un punto de encuentro seguro.</li>
+            <li>✓ Verificá el producto antes de pagar.</li>
+            <li>✓ Calificá al vendedor después de la operación.</li>
+          </ul>
+
+        </div>
+      `;
+
+      normalizeImageErrors(elements.detailContent);
+
+      $('#btnDesktopReserve')?.addEventListener('click', () => {
+        alert('Próximamente: sistema de reservas de MarketQuilmes.');
+      });
+
+      $('#btnDesktopMessage')?.addEventListener('click', () => {
+        alert('Próximamente: mensajería de MarketQuilmes.');
+      });
+    }
+  }
+
+  function refreshSelectedProductDetail() {
+    if (!selectedProduct) return;
+    showProductDetail(selectedProduct);
+  }
+
+  // ==========================================================
+  // 6. MARCADORES DEL MAPA
+  // ==========================================================
+
+  function createProductIcon(prod) {
+    const color = escapeHTML(prod.colorPin || '#2979FF');
+    const icon = escapeHTML(prod.icono || 'ri-shopping-bag-line');
+
+    return L.divIcon({
+      className: 'market-marker-wrapper',
+
+      html: `
+        <div class="custom-pin" style="background:${color}">
+          <i class="${icon}"></i>
+        </div>
+      `,
+
+      iconSize: [42, 42],
+      iconAnchor: [21, 40],
+      popupAnchor: [0, -36]
+    });
+  }
+
+  function createPopupHTML(prod) {
+    return `
+      <div class="map-popup-card" data-id="${Number(prod.id)}">
+
+        <img src="${escapeHTML(prod.imagen)}"
+             alt="${escapeHTML(prod.titulo)}">
+
+        <div class="mpc-info">
+
+          <h4>${escapeHTML(prod.titulo)}</h4>
+
+          <div class="mpc-price">
+            ${formatPrice(prod.precio)}
+          </div>
+
+          <span style="font-size:11px;color:#94A3B8">
+            ${escapeHTML(getDistanceLabel(prod))}
+          </span>
+
+        </div>
+
+        <i class="ri-arrow-right-s-line mpc-arrow"></i>
+
       </div>
     `;
   }
-}
 
-function renderProducts() {
-  markersLayer.clearLayers();
-  const carousel = document.getElementById('nearbyCarousel');
-  carousel.innerHTML = '';
+  function selectProduct(prod, marker, zoom = true) {
+    showProductDetail(prod);
 
-  const filtrados = PRODUCTOS_DEMO.filter(p => {
-    const matchCat = activeCategory === 'todos' || p.categoria === activeCategory;
-    const matchText = p.titulo.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchCat && matchText;
-  });
-
-  document.getElementById('productCount').textContent = filtrados.length;
-
-  filtrados.forEach((prod, index) => {
-    const icon = L.divIcon({
-      className: '',
-      html: `<div class="custom-pin" style="background:${prod.colorPin}"><i class="${prod.icono}"></i></div>`,
-      iconSize: [38, 38],
-      iconAnchor: [19, 38],
-      popupAnchor: [0, -34]
-    });
-
-    const popupHtml = `
-      <div class="map-popup-card" data-id="${prod.id}">
-        <img src="${prod.imagen}" alt="${prod.titulo}">
-        <div class="mpc-info">
-          <h4>${prod.titulo}</h4>
-          <div class="mpc-price">${formatPrice(prod.precio)}</div>
-        </div>
-        <i class="ri-arrow-right-s-line mpc-arrow"></i>
-      </div>
-    `;
-
-    const marker = L.marker([prod.lat, prod.lng], { icon })
-      .addTo(markersLayer)
-      .bindPopup(popupHtml);
-
-    marker.on('click', () => {
-      showProductDetail(prod);
-      map.flyTo([prod.lat, prod.lng], 15, { duration: 0.5 });
-    });
-
-    // Abrir el popup del primer producto para que se vea igual a tu imagen
-    if (index === 0) {
+    if (marker) {
       marker.openPopup();
     }
 
-    // Tarjeta carrusel PC
+    if (zoom && map) {
+      map.flyTo([prod.lat, prod.lng], 15, {
+        animate: true,
+        duration: 0.6
+      });
+    }
+  }
+
+  // ==========================================================
+  // 7. TARJETAS DE PRODUCTOS
+  // ==========================================================
+
+  function createProductCard(prod, marker) {
     const card = document.createElement('div');
+
     card.className = 'product-card';
+
     card.innerHTML = `
       <div class="card-img-wrap">
-        <img src="${prod.imagen}" alt="${prod.titulo}">
-        <span class="dist-badge">A ${prod.distancia}</span>
+
+        <img src="${escapeHTML(prod.imagen)}"
+             alt="${escapeHTML(prod.titulo)}"
+             loading="lazy">
+
+        <span class="dist-badge">
+          A ${escapeHTML(getDistanceLabel(prod))}
+        </span>
+
+        ${prod.destacado ? `
+          <span style="
+            position:absolute;
+            top:10px;
+            left:10px;
+            background:#F59E0B;
+            color:#111827;
+            font-size:10px;
+            font-weight:800;
+            padding:5px 8px;
+            border-radius:20px;
+          ">
+            DESTACADO
+          </span>
+        ` : ''}
+
       </div>
+
       <div class="card-info">
-        <h4>${prod.titulo}</h4>
-        <div class="card-price">${formatPrice(prod.precio)}</div>
-        <div class="card-rating"><i class="ri-star-fill text-yellow"></i> ${prod.rating} (${prod.ventas})</div>
+
+        <h4>${escapeHTML(prod.titulo)}</h4>
+
+        <div class="card-price">
+          ${formatPrice(prod.precio)}
+        </div>
+
+        <div class="card-rating">
+          <i class="ri-star-fill text-yellow"></i>
+          ${escapeHTML(prod.rating)}
+          (${escapeHTML(prod.ventas)})
+        </div>
+
       </div>
     `;
+
     card.addEventListener('click', () => {
-      showProductDetail(prod);
-      marker.openPopup();
-      map.flyTo([prod.lat, prod.lng], 15, { duration: 0.5 });
+      selectProduct(prod, marker);
     });
-    carousel.appendChild(card);
+
+    normalizeImageErrors(card);
+
+    return card;
+  }
+
+  // ==========================================================
+  // 8. FILTROS Y BÚSQUEDA
+  // ==========================================================
+
+  function getFilteredProducts() {
+    if (!Array.isArray(PRODUCTOS_DEMO)) {
+      console.error('No se encontró PRODUCTOS_DEMO en data.js');
+      return [];
+    }
+
+    const term = searchTerm.trim().toLowerCase();
+
+    return PRODUCTOS_DEMO.filter(prod => {
+
+      const categoryMatch =
+        activeCategory === 'todos' ||
+        prod.categoria === activeCategory;
+
+      const searchableText = [
+        prod.titulo,
+        prod.categoria,
+        prod.vendedor,
+        prod.puntoEntrega,
+        prod.descripcion
+      ].join(' ').toLowerCase();
+
+      const textMatch =
+        !term || searchableText.includes(term);
+
+      const distanceMatch =
+        calculateDistance(prod) <= selectedRadius;
+
+      return categoryMatch && textMatch && distanceMatch;
+    });
+  }
+
+  function updateSearchInputs(value) {
+    searchTerm = value;
+
+    if (elements.searchInput &&
+        elements.searchInput.value !== value) {
+      elements.searchInput.value = value;
+    }
+
+    if (elements.mobileSearchInput &&
+        elements.mobileSearchInput.value !== value) {
+      elements.mobileSearchInput.value = value;
+    }
+
+    renderProducts();
+  }
+
+  function updateCategoryButtons() {
+    $$('#categoryList li').forEach(item => {
+      item.classList.toggle(
+        'active',
+        item.dataset.cat === activeCategory
+      );
+    });
+
+    $$('#mobileCategoryList button').forEach(button => {
+      button.classList.toggle(
+        'active',
+        button.dataset.cat === activeCategory
+      );
+    });
+  }
+
+  function updateRadiusButtons() {
+    $$('#radiusGroup button, #mobileRadiusGroup button').forEach(button => {
+      button.classList.toggle(
+        'active',
+        Number(button.dataset.km) === selectedRadius
+      );
+    });
+
+    updateRadiusText();
+  }
+
+  // ==========================================================
+  // 9. RENDERIZAR PRODUCTOS
+  // ==========================================================
+
+  function renderProducts() {
+    if (!map || !markersLayer) return;
+
+    markersLayer.clearLayers();
+
+    if (elements.carousel) {
+      elements.carousel.innerHTML = '';
+    }
+
+    const filteredProducts = getFilteredProducts();
+
+    if (elements.productCount) {
+      elements.productCount.textContent = filteredProducts.length;
+    }
+
+    let firstProduct = null;
+    let firstMarker = null;
+
+    filteredProducts.forEach((prod, index) => {
+
+      if (!Number.isFinite(Number(prod.lat)) ||
+          !Number.isFinite(Number(prod.lng))) {
+        return;
+      }
+
+      const marker = L.marker(
+        [Number(prod.lat), Number(prod.lng)],
+        {
+          icon: createProductIcon(prod),
+          keyboard: true,
+          riseOnHover: true
+        }
+      ).addTo(markersLayer);
+
+      marker.bindPopup(createPopupHTML(prod), {
+        closeButton: true,
+        maxWidth: 280,
+        minWidth: 230,
+        autoPan: true
+      });
+
+      marker.on('click', () => {
+        showProductDetail(prod);
+
+        map.flyTo([prod.lat, prod.lng], 15, {
+          duration: 0.5
+        });
+      });
+
+      marker.on('popupopen', event => {
+        const popupElement = event.popup.getElement();
+
+        if (!popupElement) return;
+
+        const popupCard = popupElement.querySelector('.map-popup-card');
+
+        if (popupCard) {
+          popupCard.style.cursor = 'pointer';
+
+          popupCard.addEventListener('click', () => {
+            showProductDetail(prod);
+            map.flyTo([prod.lat, prod.lng], 15, {
+              duration: 0.5
+            });
+          });
+        }
+
+        normalizeImageErrors(popupElement);
+      });
+
+      if (!firstProduct) {
+        firstProduct = prod;
+        firstMarker = marker;
+      }
+
+      if (elements.carousel) {
+        elements.carousel.appendChild(
+          createProductCard(prod, marker)
+        );
+      }
+    });
+
+    // Si el producto seleccionado ya no cumple los filtros,
+    // seleccionamos el primero disponible.
+    const selectedStillVisible = filteredProducts.some(
+      prod => prod.id === selectedProduct?.id
+    );
+
+    if (selectedStillVisible) {
+      showProductDetail(selectedProduct);
+    } else if (firstProduct) {
+      showProductDetail(firstProduct);
+    } else {
+      selectedProduct = null;
+
+      if (elements.detailContent) {
+        elements.detailContent.innerHTML = `
+          <div style="
+            padding:35px 20px;
+            text-align:center;
+            color:#94A3B8;
+          ">
+            <i class="ri-search-line"
+               style="font-size:34px;display:block;margin-bottom:12px">
+            </i>
+
+            <h3 style="font-size:15px;color:#E2E8F0">
+              No encontramos productos
+            </h3>
+
+            <p style="font-size:13px;line-height:1.5">
+              Probá cambiar la búsqueda, categoría o distancia.
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    // Abrir el primer marcador solamente al cargar por primera vez.
+    if (firstMarker && !window.marketQuilmesInitialPopupShown) {
+      firstMarker.openPopup();
+      window.marketQuilmesInitialPopupShown = true;
+    }
+  }
+
+  // ==========================================================
+  // 10. CONTROL DE ZOOM
+  // ==========================================================
+
+  elements.btnZoomIn?.addEventListener('click', () => {
+    map?.zoomIn();
   });
 
-  if (filtrados.length > 0) showProductDetail(filtrados[0]);
-}
+  elements.btnZoomOut?.addEventListener('click', () => {
+    map?.zoomOut();
+  });
 
-// Botones de control del mapa
-document.getElementById('btnZoomIn').addEventListener('click', () => map.zoomIn());
-document.getElementById('btnZoomOut').addEventListener('click', () => map.zoomOut());
-document.getElementById('btnLocateMe').addEventListener('click', () => map.flyTo(QUILMES_CENTER, 14));
+  elements.btnLocateMe?.addEventListener('click', locateUser);
 
-// Cerrar vista detalle fullscreen móvil
-document.getElementById('btnCloseFullDetail').addEventListener('click', () => {
-  document.getElementById('mobileFullDetail').classList.remove('open');
-});
+  // ==========================================================
+  // 11. MODAL DE DETALLE MÓVIL
+  // ==========================================================
 
-// Modal de filtros móvil
-const filterModal = document.getElementById('mobileFilterModal');
-document.getElementById('openMobileFilters').addEventListener('click', () => filterModal.classList.add('open'));
-document.getElementById('btnRadiusPill').addEventListener('click', () => filterModal.classList.add('open'));
-document.getElementById('closeMobileFilters').addEventListener('click', () => filterModal.classList.remove('open'));
-document.getElementById('applyMobileFilters').addEventListener('click', () => filterModal.classList.remove('open'));
+  elements.btnCloseFullDetail?.addEventListener(
+    'click',
+    closeMobileFullDetail
+  );
 
-// Categorías PC
-document.querySelectorAll('#categoryList li').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('#categoryList li').forEach(i => i.classList.remove('active'));
-    item.classList.add('active');
-    activeCategory = item.dataset.cat;
+  elements.mobileFullDetail?.addEventListener('click', event => {
+    if (event.target === elements.mobileFullDetail) {
+      closeMobileFullDetail();
+    }
+  });
+
+  // ==========================================================
+  // 12. MODAL DE FILTROS
+  // ==========================================================
+
+  function openFilterModal() {
+    elements.mobileFilterModal?.classList.add('open');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeFilterModal() {
+    elements.mobileFilterModal?.classList.remove('open');
+
+    if (!elements.mobileFullDetail?.classList.contains('open')) {
+      document.body.classList.remove('modal-open');
+    }
+  }
+
+  elements.openMobileFilters?.addEventListener('click', openFilterModal);
+  elements.btnRadiusPill?.addEventListener('click', openFilterModal);
+  elements.closeMobileFilters?.addEventListener('click', closeFilterModal);
+  elements.applyMobileFilters?.addEventListener('click', closeFilterModal);
+
+  elements.mobileFilterModal?.addEventListener('click', event => {
+    if (event.target === elements.mobileFilterModal) {
+      closeFilterModal();
+    }
+  });
+
+  // ==========================================================
+  // 13. CATEGORÍAS
+  // ==========================================================
+
+  $$('#categoryList li').forEach(item => {
+    item.addEventListener('click', () => {
+      activeCategory = item.dataset.cat || 'todos';
+
+      updateCategoryButtons();
+      renderProducts();
+    });
+  });
+
+  $$('#mobileCategoryList button').forEach(button => {
+    button.addEventListener('click', () => {
+      activeCategory = button.dataset.cat || 'todos';
+
+      updateCategoryButtons();
+      renderProducts();
+    });
+  });
+
+  // ==========================================================
+  // 14. RADIO DE BÚSQUEDA
+  // ==========================================================
+
+  $$('#radiusGroup button, #mobileRadiusGroup button').forEach(button => {
+    button.addEventListener('click', () => {
+      const km = Number(button.dataset.km);
+
+      if (!Number.isFinite(km) || km <= 0) return;
+
+      selectedRadius = km;
+
+      userCircle.setRadius(km * 1000);
+
+      updateRadiusButtons();
+      renderProducts();
+    });
+  });
+
+  // ==========================================================
+  // 15. BUSCADORES PC Y MÓVIL
+  // ==========================================================
+
+  elements.searchInput?.addEventListener('input', event => {
+    updateSearchInputs(event.target.value);
+  });
+
+  elements.mobileSearchInput?.addEventListener('input', event => {
+    updateSearchInputs(event.target.value);
+  });
+
+  // ==========================================================
+  // 16. LIMPIAR FILTROS
+  // ==========================================================
+
+  elements.btnResetFilters?.addEventListener('click', () => {
+    activeCategory = 'todos';
+    searchTerm = '';
+    selectedRadius = DEFAULT_RADIUS;
+
+    if (elements.searchInput) {
+      elements.searchInput.value = '';
+    }
+
+    if (elements.mobileSearchInput) {
+      elements.mobileSearchInput.value = '';
+    }
+
+    userCircle.setRadius(DEFAULT_RADIUS * 1000);
+
+    updateCategoryButtons();
+    updateRadiusButtons();
+
     renderProducts();
   });
-});
 
-// Categorías Móvil
-document.querySelectorAll('#mobileCategoryList button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mobileCategoryList button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activeCategory = btn.dataset.cat;
+  // ==========================================================
+  // 17. TECLADO Y CIERRES
+  // ==========================================================
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      closeMobileFullDetail();
+      closeFilterModal();
+    }
+  });
+
+  // ==========================================================
+  // 18. INICIALIZACIÓN FINAL
+  // ==========================================================
+
+  function initializeApp() {
+    if (typeof PRODUCTOS_DEMO === 'undefined') {
+      console.error(
+        'MarketQuilmes: no se encontró PRODUCTOS_DEMO. Revisá que data.js se cargue antes que app.js.'
+      );
+      return;
+    }
+
+    initializeMap();
+
+    if (!map) return;
+
+    updateCategoryButtons();
+    updateRadiusButtons();
+
     renderProducts();
-  });
-});
 
-// Radio PC y Móvil
-document.querySelectorAll('#radiusGroup button, #mobileRadiusGroup button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const km = Number(btn.dataset.km);
-    document.querySelectorAll('#radiusGroup button, #mobileRadiusGroup button').forEach(b => {
-      b.classList.toggle('active', Number(b.dataset.km) === km);
-    });
-    userCircle.setRadius(km * 1000);
-    document.getElementById('mobileRadiusText').textContent = `${km} km`;
-  });
-});
+    // Corregir dimensiones del mapa después de cargar la interfaz.
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 500);
 
-// Buscadores
-document.getElementById('searchInput').addEventListener('input', e => {
-  searchTerm = e.target.value;
-  renderProducts();
-});
-document.getElementById('mobileSearchInput').addEventListener('input', e => {
-  searchTerm = e.target.value;
-  renderProducts();
-});
+    console.log('MarketQuilmes iniciado correctamente.');
+  }
 
-// Limpiar filtros
-document.getElementById('btnResetFilters').addEventListener('click', () => {
-  activeCategory = 'todos';
-  searchTerm = '';
-  document.getElementById('searchInput').value = '';
-  document.querySelectorAll('#categoryList li').forEach(i => i.classList.remove('active'));
-  document.querySelector('#categoryList li[data-cat="todos"]').classList.add('active');
-  renderProducts();
-});
+  initializeApp();
 
-renderProducts();
+})();
