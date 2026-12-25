@@ -167,147 +167,73 @@
     }
   }
 
+  
   // ==========================================================
-  // 3. INICIALIZAR MAPA
+  // 3. INICIALIZAR MAPA - OPENSTREETMAP SIN API KEY
   // ==========================================================
 
   const TILE_PROVIDERS = {
-    mobileBase: 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
-    mobileLabels: 'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',
-    desktopBase: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png',
-    desktopLabels: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
-    osmFallback: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    streets: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    voyager: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
   };
 
-  let labelsLayer = null;
-  let tileFallbackActive = false;
+  let resizeTimeout;
 
-  function getTileConfig() {
-    const mobile = isMobile();
-    return {
-      baseUrl: mobile ? TILE_PROVIDERS.mobileBase : TILE_PROVIDERS.desktopBase,
-      labelsUrl: mobile ? TILE_PROVIDERS.mobileLabels : TILE_PROVIDERS.desktopLabels,
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-      useLabelsOverlay: true
-    };
-  }
-
-  function createTileLayer(url, options = {}) {
-    return L.tileLayer(url, {
-      attribution: options.attribution || '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-      minZoom: 3,
-      subdomains: options.subdomains || 'abcd',
-      pane: options.pane || 'tilePane',
-      crossOrigin: true,
-      updateWhenIdle: true,
-      keepBuffer: 2
-    });
-  }
-
-  function applyMapTiles(forceOsmFallback = false) {
-    if (!map) return;
-
-    const cfg = getTileConfig();
-    const targetBaseUrl = forceOsmFallback ? TILE_PROVIDERS.osmFallback : cfg.baseUrl;
-
-    if (!map.getPane('labelsPane')) {
-      const labelsPane = map.createPane('labelsPane');
-      labelsPane.style.zIndex = 450;
-      labelsPane.style.pointerEvents = 'none';
-    }
-
-    if (tileLayer && tileLayer._url !== targetBaseUrl) {
-      map.removeLayer(tileLayer);
-      tileLayer = null;
-    }
-
-    if (!tileLayer) {
-      let errorCount = 0;
-
-      tileLayer = createTileLayer(targetBaseUrl, {
-        attribution: forceOsmFallback ? '&copy; OpenStreetMap contributors' : cfg.attribution,
-        subdomains: forceOsmFallback ? 'abc' : 'abcd',
-        pane: 'tilePane'
-      });
-
-      tileLayer.on('tileerror', () => {
-        errorCount += 1;
-        if (!forceOsmFallback && !tileFallbackActive && errorCount >= 3) {
-          tileFallbackActive = true;
-          console.warn('MarketQuilmes: fallback automático a OpenStreetMap por error de tiles.');
-          if (labelsLayer && map.hasLayer(labelsLayer)) {
-            map.removeLayer(labelsLayer);
-            labelsLayer = null;
-          }
-          applyMapTiles(true);
-        }
-      });
-
-      tileLayer.addTo(map);
-    }
-
-    const shouldShowLabels = !forceOsmFallback && cfg.useLabelsOverlay;
-
-    if (shouldShowLabels) {
-      if (labelsLayer && labelsLayer._url !== cfg.labelsUrl) {
-        map.removeLayer(labelsLayer);
-        labelsLayer = null;
-      }
-
-      if (!labelsLayer) {
-        labelsLayer = createTileLayer(cfg.labelsUrl, {
-          attribution: '',
-          subdomains: 'abcd',
-          pane: 'labelsPane'
-        });
-        labelsLayer.on('tileerror', () => {
-          if (labelsLayer && map.hasLayer(labelsLayer)) {
-            map.removeLayer(labelsLayer);
-          }
-        });
-        labelsLayer.addTo(map);
-      }
-    } else if (labelsLayer) {
-      map.removeLayer(labelsLayer);
-      labelsLayer = null;
-    }
+  function getTileUrl() {
+    return isMobile()
+      ? TILE_PROVIDERS.dark
+      : TILE_PROVIDERS.voyager;
   }
 
   function initializeMap() {
     if (!elements.map) {
-      console.error('MarketQuilmes: no se encontró el contenedor #map.');
-      return;
+      throw new Error('No se encontró el contenedor #map en index.html.');
     }
 
     if (typeof L === 'undefined') {
-      console.error('MarketQuilmes: Leaflet no está cargado.');
-      return;
+      throw new Error('Leaflet no está cargado. Revisá index.html.');
+    }
+
+    // Evitar inicializar dos veces el mismo mapa.
+    if (map) {
+      map.remove();
+      map = null;
     }
 
     map = L.map('map', {
+      center: QUILMES_CENTER,
+      zoom: 14,
+      minZoom: 3,
+      maxZoom: 19,
       zoomControl: false,
-      preferCanvas: true,
+      attributionControl: true,
       scrollWheelZoom: true,
-      zoomAnimation: true,
-      fadeAnimation: true
-    }).setView(QUILMES_CENTER, 14);
+      preferCanvas: true
+    });
 
-    tileFallbackActive = false;
-    applyMapTiles(false);
+    // Capa base del mapa.
+    tileLayer = L.tileLayer(getTileUrl(), {
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      maxZoom: 19,
+      minZoom: 3,
+      subdomains: 'abcd',
+      crossOrigin: true
+    }).addTo(map);
 
+    // Capa de productos.
     markersLayer = L.layerGroup().addTo(map);
 
-    // Círculo de ubicación y radio seleccionado.
+    // Área de búsqueda.
     userCircle = L.circle(userLocation, {
       color: '#2979FF',
       fillColor: '#2979FF',
       fillOpacity: 0.10,
-      weight: 1.5,
+      weight: 2,
       radius: selectedRadius * 1000
     }).addTo(map);
 
-    // Marcador central de ubicación.
+    // Ubicación central.
     userMarker = L.circleMarker(userLocation, {
       radius: 8,
       fillColor: '#2979FF',
@@ -321,25 +247,123 @@
       offset: [0, -10]
     });
 
+    // Corregir dimensiones después de cargar.
     setTimeout(() => {
-      map.invalidateSize();
-    }, 300);
+      if (map) {
+        map.invalidateSize(true);
+      }
+    }, 500);
+
+    console.log('Mapa de MarketQuilmes iniciado correctamente.');
   }
 
-  // Cambiar estilo del mapa cuando se cambia entre PC y celular.
-  let resizeTimeout;
-
+  // Cambiar el estilo al cambiar entre PC y celular.
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimeout);
 
     resizeTimeout = setTimeout(() => {
       if (!map) return;
 
-      applyMapTiles(tileFallbackActive);
-      map.invalidateSize();
-      refreshSelectedProductDetail();
-    }, 200);
+      const newUrl = getTileUrl();
+
+      if (tileLayer && tileLayer._url !== newUrl) {
+        map.removeLayer(tileLayer);
+
+        tileLayer = L.tileLayer(newUrl, {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+          maxZoom: 19,
+          minZoom: 3,
+          subdomains: 'abcd',
+          crossOrigin: true
+        }).addTo(map);
+      }
+
+      map.invalidateSize(true);
+
+      if (typeof refreshSelectedProductDetail === 'function') {
+        refreshSelectedProductDetail();
+      }
+    }, 250);
   });
+
+  // ==========================================================
+  // 4. UBICACIÓN DEL USUARIO
+  // ==========================================================
+
+  function updateUserLocation(lat, lng, zoom = 14) {
+    lat = Number(lat);
+    lng = Number(lng);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    userLocation = [lat, lng];
+
+    if (userCircle) {
+      userCircle.setLatLng(userLocation);
+      userCircle.setRadius(selectedRadius * 1000);
+    }
+
+    if (userMarker) {
+      userMarker.setLatLng(userLocation);
+    }
+
+    if (map) {
+      map.flyTo(userLocation, zoom, {
+        animate: true,
+        duration: 0.8
+      });
+    }
+
+    renderProducts();
+  }
+
+  function locateUser() {
+    if (!navigator.geolocation) {
+      alert('Tu navegador no permite obtener la ubicación.');
+      return;
+    }
+
+    if (elements.btnLocateMe) {
+      elements.btnLocateMe.classList.add('loading');
+      elements.btnLocateMe.disabled = true;
+    }
+
+    const finishLoading = () => {
+      if (elements.btnLocateMe) {
+        elements.btnLocateMe.classList.remove('loading');
+        elements.btnLocateMe.disabled = false;
+      }
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        updateUserLocation(
+          position.coords.latitude,
+          position.coords.longitude,
+          15
+        );
+
+        finishLoading();
+      },
+      error => {
+        finishLoading();
+
+        const messages = {
+          1: 'Necesitás permitir el acceso a tu ubicación.',
+          2: 'No pudimos determinar tu ubicación.',
+          3: 'Se agotó el tiempo para obtener tu ubicación.'
+        };
+
+        alert(messages[error.code] || 'No se pudo obtener tu ubicación.');
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000
+      }
+    );
+  }
+
 
   // ==========================================================
   // 4. UBICACIÓN DEL USUARIO
