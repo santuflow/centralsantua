@@ -1048,18 +1048,28 @@ img { display: block; max-width: 100%; }
 }
 
 @media (max-width: 960px) {
-  html, body { overflow: auto; height: auto; }
-  .app-shell { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+  html, body {
+    overflow: auto;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .app-shell {
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  }
 
   .desktop-nav,
   .sidebar-left,
   .map-topbar,
   .map-floating-count,
   .map-status,
-  .map-legend { display: none; }
+  .map-legend {
+    display: none;
+  }
 
   .mobile-only { display: block; }
 
+  /* Header móvil */
   .topbar {
     height: 56px;
     padding: 0 12px;
@@ -1067,12 +1077,25 @@ img { display: block; max-width: 100%; }
 
   .brand-text h1 { font-size: 16px; }
   .brand-text span { display: none; }
+
   .btn-publish-header span,
   .user-pill .desktop-only,
-  .user-pill > i { display: none; }
-  .btn-publish-header { width: 36px; padding: 0; justify-content: center; }
-  .user-pill { padding: 2px; border-radius: 50%; }
+  .user-pill > i {
+    display: none;
+  }
 
+  .btn-publish-header {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .user-pill {
+    padding: 2px;
+    border-radius: 50%;
+  }
+
+  /* Buscador + pills separadas (Km / Categorías / Filtros) */
   .mobile-search-header {
     display: grid;
     gap: 8px;
@@ -1092,14 +1115,17 @@ img { display: block; max-width: 100%; }
     align-items: center;
     gap: 6px;
     overflow-x: auto;
+    scrollbar-width: none;
   }
+
+  .mobile-filter-pills::-webkit-scrollbar { display: none; }
 
   .pill {
     height: 30px;
     padding: 0 11px;
     border-radius: 99px;
     border: 1px solid rgba(15, 23, 42, 0.14);
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.9);
     color: var(--brand-ink);
     font-size: 11px;
     font-weight: 700;
@@ -1107,6 +1133,7 @@ img { display: block; max-width: 100%; }
     align-items: center;
     gap: 4px;
     white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .pill-green {
@@ -1115,11 +1142,61 @@ img { display: block; max-width: 100%; }
     border-color: var(--brand-ink);
   }
 
-  .pill-icon { width: 34px; padding: 0; justify-content: center; margin-left: auto; }
+  .pill.is-active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
 
-  .main-layout { display: flex; flex-direction: column; }
-  .center-area { padding: 12px 12px 0; overflow: visible; }
-  .map-wrapper { flex: none; height: 245px; }
+  .pill-icon {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+    margin-left: auto;
+  }
+
+  /* Reordenamiento móvil: 1. Mapa -> 2. Producto (Consultar / Ver producto) -> 3. Oportunidades */
+  .main-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .center-area {
+    display: contents;
+  }
+
+  .map-wrapper {
+    order: 1;
+    flex: none;
+    height: 245px;
+    margin: 12px 12px 0;
+  }
+
+  .sidebar-right {
+    order: 2;
+    border-left: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    margin: 12px 12px 0;
+    padding: 12px 14px 16px;
+    box-shadow: var(--shadow-sm);
+    overflow: visible;
+  }
+
+  .results-toolbar {
+    order: 3;
+    padding: 14px 12px 0;
+  }
+
+  .nearby-section {
+    order: 4;
+    padding: 10px 12px 14px;
+  }
+
+  .empty-results {
+    order: 5;
+    margin: 0 12px 14px;
+  }
 
   /* Oportunidades cerca tuyo en 2 columnas bien legibles */
   .nearby-carousel {
@@ -1134,16 +1211,7 @@ img { display: block; max-width: 100%; }
   .card-img-wrap { height: 112px; }
   .card-price { font-size: 15px; }
 
-  /* Panel de detalle como tarjeta/sheet al final del scroll */
-  .sidebar-right {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    margin-top: 14px;
-    padding: 10px 14px 18px;
-    box-shadow: var(--shadow-sm);
-  }
-
+  /* Tarjeta de detalle móvil */
   .sheet-handle {
     width: 40px;
     height: 4px;
@@ -1152,16 +1220,68 @@ img { display: block; max-width: 100%; }
     margin: 0 auto 12px;
   }
 
-  .mob-sheet-top { display: flex; align-items: center; gap: 12px; }
-  .mob-sheet-img { width: 78px; height: 78px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
-  .mob-sheet-info { flex: 1; min-width: 0; }
-  .mob-sheet-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .mob-sheet-title-row h3 { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mob-sheet-price { font-size: 20px; font-weight: 900; margin-top: 2px; }
-  .mob-sheet-loc, .mob-sheet-seller { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 5px; }
-  .mob-sheet-seller img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
-  .mob-sheet-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .mob-sheet-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
 
+  .mob-sheet-img {
+    width: 78px;
+    height: 78px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .mob-sheet-info { flex: 1; min-width: 0; }
+
+  .mob-sheet-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .mob-sheet-title-row h3 {
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mob-sheet-price {
+    font-size: 20px;
+    font-weight: 900;
+    margin-top: 2px;
+  }
+
+  .mob-sheet-loc,
+  .mob-sheet-seller {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .mob-sheet-seller img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .mob-sheet-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  /* Barra inferior móvil */
   .mobile-bottom-nav {
     display: flex;
     position: fixed;
@@ -1199,7 +1319,16 @@ img { display: block; max-width: 100%; }
   .mobile-bottom-nav .active { color: var(--blue); }
   .btn-publish-nav { color: var(--brand-dark) !important; }
   .btn-publish-nav i { font-size: 26px !important; }
-  .badge-dot { position: absolute; top: 8px; right: 26%; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+
+  .badge-dot {
+    position: absolute;
+    top: 8px;
+    right: 26%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
 
   .toast-container { bottom: calc(var(--nav-h) + 12px); }
 }
