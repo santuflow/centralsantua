@@ -496,6 +496,7 @@
     `;
 
     normalizeImageErrors(elements.mobileFullDetailBody);
+    mountProductComments(elements.mobileFullDetailBody, prod);
 
     $('#btnFullReserve')?.addEventListener('click', () => {
       alert('Próximamente: sistema de reservas y pagos de MarketQuilmes.');
@@ -712,9 +713,12 @@
           </ul>
 
         </div>
+
+        ${renderCommentsSectionHTML(prod.id)}
       `;
 
       normalizeImageErrors(elements.detailContent);
+      mountProductComments(elements.detailContent, prod);
 
       $('#btnDesktopReserve')?.addEventListener('click', () => {
         alert('Próximamente: sistema de reservas de MarketQuilmes.');
@@ -1319,6 +1323,184 @@
     });
   }
 
+
+
+
+const DEMO_SESSION_KEY = 'mq_demo_session_user';
+  // En memoria de esta pestaña: se limpia al recargar/cerrar
+  const sessionCommentsByProduct = new Map();
+
+  function getSessionDemoUser(prod) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(DEMO_SESSION_KEY) || 'null');
+      if (saved?.name) return saved;
+    } catch (_) {}
+    return {
+      name: 'Vecino Demo',
+      role: 'buyer', // 'buyer' | 'seller'
+      sellerDefault: prod?.vendedor || 'Vendedor'
+    };
+  }
+
+  function saveSessionDemoUser(user) {
+    try {
+      sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(user));
+    } catch (_) {}
+  }
+
+  function getProductSessionComments(prodId) {
+    const key = String(prodId);
+    if (!sessionCommentsByProduct.has(key)) {
+      sessionCommentsByProduct.set(key, []);
+    }
+    return sessionCommentsByProduct.get(key);
+  }
+
+  function renderCommentsSectionHTML(prodId) {
+    return `
+      <section class="qa-section" data-qa-prod="${escapeHTML(String(prodId))}">
+        <div class="qa-header">
+          <h3>Preguntas y respuestas</h3>
+          <span class="qa-note">Sesión temporal (se limpia al reiniciar)</span>
+        </div>
+
+        <div class="qa-session-bar">
+          <input type="text" id="qaAuthorInput" placeholder="Tu nombre" maxlength="30">
+          <select id="qaRoleSelect" aria-label="Rol en la sesión">
+            <option value="buyer">Comprador</option>
+            <option value="seller">Vendedor</option>
+          </select>
+        </div>
+
+        <form class="qa-form" id="qaCommentForm">
+          <input type="text" id="qaCommentInput" placeholder="Hacé una pregunta sobre el producto..." maxlength="400" required>
+          <button type="submit" class="btn-green-solid">Comentar</button>
+        </form>
+
+        <div class="qa-list" id="qaList"></div>
+      </section>
+    `;
+  }
+
+  function mountProductComments(container, prod) {
+    const qaSection = container?.querySelector('.qa-section');
+    if (!qaSection || !prod) return;
+
+    const authorInput = qaSection.querySelector('#qaAuthorInput');
+    const roleSelect = qaSection.querySelector('#qaRoleSelect');
+    const form = qaSection.querySelector('#qaCommentForm');
+    const input = qaSection.querySelector('#qaCommentInput');
+    const listEl = qaSection.querySelector('#qaList');
+
+    const initialUser = getSessionDemoUser(prod);
+    authorInput.value = initialUser.name;
+    roleSelect.value = initialUser.role;
+
+    const syncUser = () => {
+      const next = {
+        name: (authorInput.value || '').trim() || 'Vecino',
+        role: roleSelect.value === 'seller' ? 'seller' : 'buyer'
+      };
+      saveSessionDemoUser(next);
+      return next;
+    };
+
+    const renderList = () => {
+      const currentUser = getSessionDemoUser(prod);
+      const comments = getProductSessionComments(prod.id);
+
+      if (!comments.length) {
+        listEl.innerHTML = `<p class="qa-empty">Todavía no hay preguntas en esta sesión.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = comments.map(c => {
+        const replyHTML = c.reply
+          ? `
+            <div class="qa-reply">
+              <strong>Respuesta · ${escapeHTML(c.reply.author)}:</strong>
+              <p>${escapeHTML(c.reply.text)}</p>
+            </div>
+          `
+          : currentUser.role === 'seller'
+            ? `
+              <div class="qa-reply-box">
+                <input type="text" class="qa-reply-input" placeholder="Responder como vendedor..." maxlength="400">
+                <button type="button" class="btn-outline qa-reply-btn">Responder</button>
+              </div>
+            `
+            : '';
+
+        return `
+          <div class="qa-item" data-id="${escapeHTML(c.id)}">
+            <div class="qa-meta">
+              <strong>${escapeHTML(c.author)}</strong>
+              <span class="qa-tag">${c.role === 'seller' ? 'Vendedor' : 'Comprador'}</span>
+            </div>
+            <p class="qa-text">${escapeHTML(c.text)}</p>
+            ${replyHTML}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.qa-item').forEach(item => {
+        const replyBtn = item.querySelector('.qa-reply-btn');
+        const replyInput = item.querySelector('.qa-reply-input');
+        if (!replyBtn || !replyInput) return;
+
+        replyBtn.addEventListener('click', () => {
+          const text = replyInput.value.trim();
+          if (!text) return;
+          const user = syncUser();
+          const commentsList = getProductSessionComments(prod.id);
+          const target = commentsList.find(x => x.id === item.dataset.id);
+          if (!target) return;
+
+          target.reply = {
+            author: user.name || prod.vendedor || 'Vendedor',
+            text,
+            at: Date.now()
+          };
+          renderList();
+        });
+      });
+    };
+
+    authorInput.addEventListener('change', syncUser);
+    roleSelect.addEventListener('change', () => {
+      syncUser();
+      renderList();
+    });
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      const user = syncUser();
+      const commentsList = getProductSessionComments(prod.id);
+      commentsList.unshift({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        author: user.name,
+        role: user.role,
+        text,
+        at: Date.now(),
+        reply: null
+      });
+
+      input.value = '';
+      renderList();
+    });
+
+    renderList();
+  }
+
+
+
+
+
+
+
   function showInitializationError(error) {
     console.error('ERROR AL INICIAR MARKETQUILMES:', error);
 
@@ -1454,3 +1636,9 @@
   }
 
 })();
+
+
+
+
+
+

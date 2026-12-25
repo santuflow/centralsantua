@@ -1540,3 +1540,129 @@ img { display: block; max-width: 100%; }
 .mobile-filter-modal[data-mode="category"] .mfm-sheet > .filter-section:first-of-type {
   display: none;
 }
+
+
+
+
+/* ==========================================================================
+   PREGUNTAS Y RESPUESTAS (SESIÓN TEMPORAL)
+   ========================================================================== */
+
+.qa-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+
+.qa-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qa-header h3 {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.qa-note {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.qa-session-bar,
+.qa-form,
+.qa-reply-box {
+  display: flex;
+  gap: 8px;
+}
+
+.qa-session-bar input,
+.qa-session-bar select,
+.qa-form input,
+.qa-reply-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.qa-form .btn-green-solid {
+  width: auto;
+  min-height: 38px;
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+
+.qa-list {
+  display: grid;
+  gap: 8px;
+}
+
+.qa-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: grid;
+  gap: 6px;
+}
+
+.qa-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.qa-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.qa-text {
+  font-size: 12px;
+  color: var(--text-soft);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.qa-reply {
+  padding: 8px 10px;
+  border-left: 3px solid var(--green);
+  background: var(--surface);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.qa-reply p {
+  margin-top: 3px;
+  color: var(--text-soft);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.qa-reply-box .btn-outline {
+  width: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+
+.qa-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
